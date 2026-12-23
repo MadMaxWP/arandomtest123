@@ -11,13 +11,19 @@
 <style>
 body { display: flex; flex-direction: column; min-height: 100vh; }
 main { flex-grow: 1; padding-bottom: 20px; }
-h1 { margin: 10px 0; font-size: 28px; }
+h1 { margin: 0 0 10px; font-size: 28px; }
+h1 + p { margin-bottom: 15px; }
 .navbar { margin-bottom: 20px; }
-.panel-heading { display: flex; justify-content: space-between; align-items: center; min-height: 45px; }
+.panel-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px 15px; min-height: 45px; }
+.list-group-item > div + div { margin-top: 4px; }
+/* bootstrap puts these a bit too low next to normal text */
+.label { display: inline-block; padding: 4px 6px; font-size: 11px; line-height: 1; vertical-align: 1px; }
+.state { display: flex; align-items: center; gap: 6px; }
+time { white-space: nowrap; }
 .table > thead > tr > th, .table > tbody > tr > td { padding: 10px 15px; }
-.line { display: flex; justify-content: space-between; align-items: flex-start; padding: 5px 0; }
-.line + .line { border-top: 1px solid #eee; }
-.line .btn { flex-shrink: 0; margin-left: 10px; }
+.line { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.line .btn { flex-shrink: 0; padding: 0; line-height: 20px; }
+.line svg { display: block; margin: 3px 0; }
 .break { overflow-wrap: anywhere; }
 footer { padding: 15px 0; border-top: 1px solid #ddd; }
 .spinner { display: inline-block; width: 14px; height: 14px; margin-right: 4px; border: 2px solid; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; animation: turn .8s linear infinite; }
@@ -54,6 +60,20 @@ footer { padding: 15px 0; border-top: 1px solid #ddd; }
   </div>
 </footer>
 <script>
+// the last 24 hours as "5 minutes ago", older ones stay a date
+const words = new Intl.RelativeTimeFormat('en');
+function showTimes() {
+  for (const time of document.querySelectorAll('time')) {
+    const minutes = Math.floor((Date.now() - new Date(time.dateTime)) / 60000);
+    time.textContent = minutes < 1 ? 'just now'
+      : minutes < 60 ? words.format(-minutes, 'minute')
+      : minutes < 1440 ? words.format(-Math.floor(minutes / 60), 'hour')
+      : time.title.slice(0, 16);
+  }
+}
+showTimes();
+setInterval(showTimes, 15000);
+
 // the menu on phones, without loading jquery for it
 document.getElementById('toggle').addEventListener('click', e => {
   e.currentTarget.setAttribute('aria-expanded', document.getElementById('menu').classList.toggle('in'));

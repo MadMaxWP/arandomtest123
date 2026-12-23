@@ -1,12 +1,14 @@
 # by ARandomName123, moved to toolsdb and bootstrap by Max
 # license: GPL-3.0-or-later
 import json
+import re
 import time
 from datetime import datetime, timedelta, timezone
 
 import pymysql
 import requests
 from flask import Flask, Response, abort, redirect, render_template, request, stream_with_context, url_for
+from markupsafe import Markup
 
 from ura import db, months, settings, version
 from ura.web import live, review
@@ -29,7 +31,10 @@ def common():
 
 @app.template_filter("when")
 def when(value):
-    return f"{value[:4]}-{value[4:6]}-{value[6:8]} {value[8:10]}:{value[10:12]}:{value[12:]}"
+    # takes 20261223182100, "2026-12-23 18:21:00" or a datetime. the script in base.html makes "5 minutes ago" of it
+    if not isinstance(value, datetime):
+        value = datetime.strptime(re.sub(r"\D", "", value), "%Y%m%d%H%M%S")
+    return Markup('<time datetime="{0}T{1}Z" title="{0} {1} UTC">{0} {2}</time>').format(value.date(), f"{value:%H:%M:%S}", f"{value:%H:%M}")
 
 
 @app.after_request

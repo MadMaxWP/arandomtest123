@@ -30,9 +30,9 @@
 {% elif rows %}
 <div class="panel panel-default">
   <div class="panel-heading"><strong>{{ "{:,}".format(rows|length) }} to review</strong><button class="btn btn-default btn-xs" id="copy" type="button">Copy all</button></div>
-  <div class="panel-body break" id="lines">
-{% for r in rows %}<div class="line"><span># [[{{ r.title }}]] – [[User:{{ r.user }}]]: <a href="https://en.wikipedia.org/wiki/Special:Diff/{{ r.diff }}" target="_blank" rel="noopener">[[Special:Diff/{{ r.diff }}]]</a> {{ "{{y}}/{{n}}" }}</span><button class="btn btn-link btn-xs" type="button" title="Copy this line" aria-label="Copy this line"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="#copy-icon"/></svg></button></div>
-{% endfor %}</div>
+  <ul class="list-group break" id="lines">
+{% for r in rows %}<li class="list-group-item line"><span># [[{{ r.title }}]] – [[User:{{ r.user }}]]: <a href="https://en.wikipedia.org/wiki/Special:Diff/{{ r.diff }}" target="_blank" rel="noopener">[[Special:Diff/{{ r.diff }}]]</a> {{ "{{y}}/{{n}}" }}</span><button class="btn btn-link btn-xs" type="button" title="Copy this line" aria-label="Copy this line"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="#copy-icon"/></svg></button></li>
+{% endfor %}</ul>
   <svg class="hidden" aria-hidden="true">
     <symbol id="copy-icon" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/><path d="M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/></symbol>
     <symbol id="done-icon" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8"/></symbol>

@@ -6,7 +6,7 @@
 <div class="panel panel-default">
   <div class="panel-heading">
     <span><strong><span id="total" data-n="{{ total }}">{{ "{:,}".format(total) }}</span> in {{ month_title(month) }}</strong></span>
-    {% if live %}<span class="small text-right">{% if page == 1 %}<span class="label label-default" id="live">connecting</span> {% endif %}up to <span id="seen">{{ seen or "unknown" }}</span></span>{% endif %}
+    {% if live %}<span class="state small">{% if page == 1 %}<span class="label label-default" id="live">connecting</span>{% endif %}<span>updated <span id="seen">{% if seen %}{{ seen|when }}{% else %}never{% endif %}</span></span></span>{% endif %}
   </div>
   <ul class="list-group" id="list">
     {% for r in rows %}{% include "entry.html" %}{% else %}<li class="list-group-item text-muted" id="empty">Nothing here yet this month.</li>{% endfor %}
@@ -37,7 +37,7 @@ function connect() {
   stream.onmessage = e => {
     const { entries, seen } = JSON.parse(e.data);
     last = e.lastEventId || last;
-    $('seen').textContent = seen || 'unknown';
+    if (seen) $('seen').innerHTML = `<time datetime="${seen.replace(' ', 'T')}Z" title="${seen} UTC"></time>`;
     // a new month starts with an empty list
     if (entries.some(x => x.month > '{{ month }}')) return location.reload();
     for (const x of entries.filter(x => x.month === '{{ month }}')) {
@@ -45,6 +45,7 @@ function connect() {
       list.insertAdjacentHTML('afterbegin', x.html);
       total.dataset.n++;
     }
+    showTimes();
     total.textContent = Number(total.dataset.n).toLocaleString('en');
     while (list.children.length > 100) list.lastElementChild.remove();
   };
