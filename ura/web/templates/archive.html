@@ -1,0 +1,16 @@
+{# by ARandomName123, bootstrap by Max, license: GPL-3.0-or-later #}
+{% extends "base.html" %}
+{% block heading %}Archive{% endblock %}
+{% block main %}
+<p>The tracker for every month.</p>
+<div class="panel panel-default">
+  <table class="table table-hover">
+    <thead><tr><th scope="col">Month</th><th scope="col" class="text-right">Added</th><th scope="col" class="text-right">Removed</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td><a href="{{ url_for('archived', name=label(r.month)) }}">{{ month_title(r.month) }}</a></td><td class="text-right">{{ "{:,}".format(r.added) }}</td><td class="text-right">{{ "{:,}".format(r.removed) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
