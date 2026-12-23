@@ -2,54 +2,27 @@
 {% extends "base.html" %}
 {% block heading %}Review{% endblock %}
 {% block main %}
-<p>Edits of a backlog drive that nobody has reviewed yet. This can take about 10 seconds.</p>
+<p>Edits from a backlog drive that still need a review.</p>
 <div class="panel panel-default">
   <div class="panel-body">
     <form id="search">
       <div class="row">
         <div class="form-group col-sm-4">
-          <label for="month">Month</label>
-          <select class="form-control" id="month" name="month">
-            {% for d in choices %}<option value="{{ d.tag }}" data-tag="{{ d.tag }}" data-from="{{ d.start }}" data-to="{{ d.end }}" data-page="{{ d.page }}"{% if d.tag == drive.month %} selected{% endif %}>{{ d.name }}</option>
+          <label for="drive">Drive</label>
+          <select class="form-control" id="drive" name="drive">
+            {% for d in drives %}<option value="{{ d.tag }}"{% if d.tag == drive.tag %} selected{% endif %}>{{ d.name }}</option>
             {% endfor %}
           </select>
         </div>
         <div class="form-group col-sm-8">
           <label for="user">User</label>
-          <input class="form-control" id="user" name="user" value="{{ user }}" placeholder="Leave empty for everyone in the drive" autocomplete="off">
+          <input class="form-control" id="user" name="user" value="{{ user }}" placeholder="Leave empty for everyone" autocomplete="off">
         </div>
       </div>
-      <details{% if problems or (drive.tag, drive.start, drive.end, drive.page) != (standard.tag, standard.start, standard.end, standard.page) %} open{% endif %}>
-        <summary class="form-group">More options</summary>
-        <div class="row">
-          <div class="form-group col-sm-4">
-            <label for="tag">Tag in the edit summary</label>
-            <input class="form-control" id="tag" name="tag" value="{{ drive.tag }}" maxlength="30" autocomplete="off">
-          </div>
-          <div class="form-group col-sm-4">
-            <label for="from">From</label>
-            <input class="form-control" id="from" name="from" type="date" value="{{ drive.start }}">
-          </div>
-          <div class="form-group col-sm-4">
-            <label for="to">To</label>
-            <input class="form-control" id="to" name="to" type="date" value="{{ drive.end }}">
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="page">Drive page</label>
-          <div class="input-group">
-            <span class="input-group-addon">Wikipedia:</span>
-            <input class="form-control" id="page" name="page" value="{{ drive.page }}" maxlength="200" autocomplete="off">
-          </div>
-          <p class="help-block">Its subpages /Reviews and /Participants are used.</p>
-        </div>
-      </details>
       <button class="btn btn-primary" type="submit"><span class="spinner hidden" aria-hidden="true"></span>Search</button>
     </form>
   </div>
 </div>
-{% for text in problems %}<div class="alert alert-warning">{{ text }}</div>{% endfor %}
-{% if not found %}<div class="alert alert-warning">There is no page <a class="alert-link" href="https://en.wikipedia.org/wiki/Wikipedia:{{ drive.page|replace(' ', '_')|urlencode }}/Reviews">Wikipedia:{{ drive.page }}/Reviews</a>, so nothing counts as reviewed.</div>{% endif %}
 {% if error %}
 <div class="alert alert-danger">Wikipedia did not answer. Please try again in a minute.</div>
 {% elif rows is not none and not rows %}
@@ -69,19 +42,11 @@
 {% endblock %}
 {% block script %}
 <script>
-const form = document.getElementById('search'), month = form.month, button = form.querySelector('button');
-const extra = ['tag', 'from', 'to', 'page'].map(name => form.elements[name]);
-const standard = field => month.selectedOptions[0].dataset[field.name];
+const form = document.getElementById('search'), button = form.querySelector('button');
 const busy = on => { button.disabled = on; button.firstElementChild.classList.toggle('hidden', !on); };
-
-month.addEventListener('change', () => extra.forEach(field => { field.value = standard(field); }));
-form.addEventListener('submit', () => {
-  // only what differs from the month goes into the link
-  extra.forEach(field => { field.disabled = field.value === standard(field); });
-  busy(true);
-});
-// going back shows the old page as it was left
-addEventListener('pageshow', () => { extra.forEach(field => { field.disabled = false; }); busy(false); });
+form.addEventListener('submit', () => busy(true));
+// going back shows the old page, with the spinner still on
+addEventListener('pageshow', () => busy(false));
 
 const lines = document.getElementById('lines');
 if (lines) {

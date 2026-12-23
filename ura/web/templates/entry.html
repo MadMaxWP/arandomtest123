@@ -1,7 +1,7 @@
 {# by ARandomName123, bootstrap by Max, license: GPL-3.0-or-later #}
 <li class="list-group-item">
   <div class="break">
-    <span class="label label-{{ 'danger' if r.action else 'success' }}">{{ "added" if r.action else "removed" }}</span>
+    <span class="label label-{{ 'success' if r.action else 'danger' }}">{{ "added" if r.action else "removed" }}</span>
     <a href="https://en.wikipedia.org/wiki/{{ r.page_name|replace(' ', '_')|urlencode }}" target="_blank" rel="noopener">{{ r.page_name }}</a>
     by <a href="https://en.wikipedia.org/wiki/User:{{ r.actor|replace(' ', '_')|urlencode }}" target="_blank" rel="noopener">{{ r.actor }}</a>
   </div>

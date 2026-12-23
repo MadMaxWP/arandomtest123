@@ -136,6 +136,8 @@ Before the drive, change `tag`, `category_count` and `total_count` in `ura/setti
 * `Wikipedia:WikiProject Unreferenced articles/Backlog drives/November 2026/Participants` and `/Reviews`
 * `User:ARandomBot321/NOV26/progress` and `/totalprogress`, each with a table that ends in `|}`
 
+The review page finds drives by itself, from the pages that end in `/Reviews`. A new one can take an hour to show up.
+
 ## Deploy and look at it
 
 A push to `main` runs a check and deploys. On Toolforge, after `become arandomtest123`:

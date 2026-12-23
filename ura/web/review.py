@@ -1,13 +1,15 @@
 # by ARandomName123, tidied by Max
 # license: GPL-3.0-or-later
 import re
-from datetime import date
+import time
+from datetime import datetime, timezone
 
+import pymysql
 import requests
 
 from ura import db, months, settings
 
-longest = 62
+kept = {"until": 0, "drives": []}
 
 users_on_page = """
 JOIN (
@@ -41,35 +43,36 @@ def clean(name):
     return name[:1].upper() + name[1:]
 
 
-def options(args):
-    # the month gives the defaults, everything can be changed in the form
-    month = args.get("month", "").strip()
-    found = months.drive(month if months.from_label(month) else settings.drive["tag"])
-    found["month"], problems = found["tag"], []
-    tag, page = args.get("tag", "").strip(), args.get("page", "").replace("_", " ").strip()
-    if tag and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 -]{1,29}", tag):
-        problems.append("The tag can only have letters, numbers, spaces and hyphens.")
-    elif tag:
-        found["tag"] = tag
-    if page:
-        found["page"] = re.sub(r"^(wikipedia|wp|project)\s*:\s*", "", page, flags=re.IGNORECASE)[:200]
-    for name, key in (("from", "start"), ("to", "end")):
-        if args.get(name, "").strip():
-            try:
-                found[key] = date.fromisoformat(args[name].strip())
-            except ValueError:
-                problems.append(f"The {name} date is not a date.")
-    if not 0 <= (found["end"] - found["start"]).days <= longest:
-        problems.append(f"Pick dates in the right order and at most {longest} days apart.")
-    return found, problems
+def drives():
+    # every drive with a review page on the wiki, newest first. looked up once an hour
+    if kept["until"] > time.monotonic():
+        return kept["drives"]
+    start, found = f"{settings.project}/Backlog drives/".replace(" ", "_"), {settings.drive["tag"]}
+    try:
+        with db.enwiki() as cur:
+            cur.execute(
+                "SELECT CONVERT(page_title USING utf8mb4) AS title FROM page WHERE page_namespace = 4 AND page_is_redirect = 0 AND page_title LIKE %s",
+                (start.replace("_", r"\_") + "%/Reviews",),
+            )
+            names = [row["title"][len(start):-len("/Reviews")].replace("_", " ") for row in cur.fetchall()]
+    except pymysql.Error as e:
+        print(f"no list of drives: {e!r}", flush=True)
+        return [months.drive(settings.drive["tag"])]
+    for name in names:
+        try:
+            found.add(months.label(datetime.strptime(name, "%B %Y").strftime("%Y%m")))
+        except ValueError:
+            continue
+    today = datetime.now(timezone.utc).date()
+    started = [d for d in map(months.drive, found) if d["start"] <= today]
+    kept.update(drives=sorted(started, key=lambda d: d["start"], reverse=True), until=time.monotonic() + 3600)
+    return kept["drives"]
 
 
 def reviewed(page):
     r = requests.get("https://en.wikipedia.org/w/index.php", headers={"User-Agent": settings.user_agent}, timeout=20, params={
         "title": f"Wikipedia:{page}/Reviews", "action": "raw",
     })
-    if r.status_code == 404:
-        return None
     r.raise_for_status()
     return {int(x) for x in re.findall(r"\[\[Special:Diff/(\d+)\]\]", r.text) + re.findall(r"oldid (\d+)\}\}", r.text)}
 
@@ -85,4 +88,4 @@ def waiting(user, drive):
             "tag": f"(^|[^A-Za-z0-9]){any_case}([^A-Za-z0-9]|$)", "review": f"{any_case}[Rr][Ee][Vv][Ii][Ee][Ww]", "user": user,
         })
         rows = cur.fetchall()
-    return [{**r, "title": r["title"].replace("_", " ")} for r in rows if r["diff"] not in (done or ())], done is not None
+    return [{**r, "title": r["title"].replace("_", " ")} for r in rows if r["diff"] not in done]

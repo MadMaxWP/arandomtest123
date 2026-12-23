@@ -60,27 +60,17 @@ def home():
     return render_template("home.html")
 
 
-def month_choices(chosen):
-    month, found = datetime.now(timezone.utc).strftime("%Y%m"), []
-    while month >= "202412":
-        found.append(months.label(month))
-        month = months.before(month)
-    return found if chosen in found else [chosen, *found]
-
-
 @app.route("/review", methods=["GET", "POST"])
 def review_page():
     if request.method == "POST":
         return redirect(url_for("review_page", user=request.form.get("text", "")))
-    drive, problems = review.options(request.args)
-    page = {
-        "drive": drive, "problems": problems, "user": review.clean(request.args.get("user", "")), "rows": None, "found": True,
-        "standard": months.drive(drive["month"]), "choices": [months.drive(x) for x in month_choices(drive["month"])],
-    }
-    if "user" not in request.args or problems:
-        return render_template("review.html", **page), 400 if problems else 200
+    drives = review.drives()
+    drive = next((d for d in drives if d["tag"] == request.args.get("drive")), drives[0])
+    page = {"drives": drives, "drive": drive, "user": review.clean(request.args.get("user", "")), "rows": None}
+    if "user" not in request.args:
+        return render_template("review.html", **page)
     try:
-        page["rows"], page["found"] = review.waiting(page["user"], drive)
+        page["rows"] = review.waiting(page["user"], drive)
     except (pymysql.Error, requests.RequestException) as e:
         app.logger.error("review: %r", e)
         return render_template("review.html", **page, error=True), 503
