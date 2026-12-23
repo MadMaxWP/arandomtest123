@@ -1,0 +1,10 @@
+{# by ARandomName123, bootstrap by Max, license: GPL-3.0-or-later #}
+<li class="list-group-item">
+  <div class="break">
+    <span class="label label-{{ 'danger' if r.action else 'success' }}">{{ "added" if r.action else "removed" }}</span>
+    <a href="https://en.wikipedia.org/wiki/{{ r.page_name|replace(' ', '_')|urlencode }}" target="_blank" rel="noopener">{{ r.page_name }}</a>
+    by <a href="https://en.wikipedia.org/wiki/User:{{ r.actor|replace(' ', '_')|urlencode }}" target="_blank" rel="noopener">{{ r.actor }}</a>
+  </div>
+  {% if r.comment %}<div class="break">{{ r.comment }}</div>{% endif %}
+  <div class="text-muted small">{{ r.timestamp|when }} &middot; {{ r.category }}{% if r.diff %} &middot; <a href="https://en.wikipedia.org/w/index.php?diff={{ r.diff }}{% if r.oldid %}&amp;oldid={{ r.oldid }}{% endif %}" target="_blank" rel="noopener">diff</a>{% endif %}</div>
+</li>
