@@ -1,0 +1,19 @@
+{# by Max, license: GPL-3.0-or-later #}
+{% extends "base.html" %}
+{% block heading %}Status{% endblock %}
+{% block main %}
+<p>When the tracker and the bot jobs ran last. Times are UTC.</p>
+<div class="alert alert-{{ 'warning' if late else 'success' }}">Tracker: {% if late %}behind, {% endif %}up to {{ seen or "unknown" }}</div>
+<div class="panel panel-default">
+  <ul class="list-group">
+  {% for job, how in schedule.items() %}
+  {% set r = runs.get(job) %}
+    <li class="list-group-item">
+      <div><strong>{{ job }}</strong> {% if r %}<span class="label label-{{ 'success' if r.ok else 'default' if r.ok is none else 'danger' }}">{{ "ok" if r.ok else "running" if r.ok is none else "failed" }}</span>{% endif %}</div>
+      {% if r and r.note %}<div class="break">{{ r.note }}</div>{% endif %}
+      <div class="text-muted small">{{ r.started if r else "not yet" }} &middot; {{ how }}</div>
+    </li>
+  {% endfor %}
+  </ul>
+</div>
+{% endblock %}
