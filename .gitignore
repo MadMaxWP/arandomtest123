@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+user-config.py
+user-password.py
+replica.my.cnf
