@@ -1,0 +1,15 @@
+{# by ARandomName123, bootstrap by Max, license: GPL-3.0-or-later #}
+{% extends "base.html" %}
+{% block main %}
+<p>Tools for <a href="https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Unreferenced_articles">WikiProject Unreferenced articles</a> on the English Wikipedia.</p>
+<div class="list-group">
+  {% for page, name, text in [
+    ("review_page", "Review", "Edits of a backlog drive that still need a review, ready to copy."),
+    ("tracker", "Tracker", "Pages added to and removed from the unreferenced categories, live."),
+    ("archive", "Archive", "The tracker for the past months."),
+    ("status", "Status", "When the tracker and the bot jobs ran last."),
+  ] %}
+  <a class="list-group-item" href="{{ url_for(page) }}"><h4 class="list-group-item-heading">{{ name }}</h4><p class="list-group-item-text">{{ text }}</p></a>
+  {% endfor %}
+</div>
+{% endblock %}
