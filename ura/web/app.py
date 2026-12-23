@@ -87,23 +87,35 @@ def page_number():
     return int(value) if value.isascii() and value.isdigit() and 0 < int(value) < 10000 else 1
 
 
+def filters():
+    show = request.args.get("show")
+    return {"user": review.clean(request.args.get("user", "")), "show": show if show in ("added", "removed") else ""}
+
+
 def events(month, page):
-    limits = (month + "00000000", month + "99999999")
+    chosen = filters()
+    where, values = "timestamp BETWEEN %s AND %s", [month + "00000000", month + "99999999"]
+    if chosen["user"]:
+        where += " AND actor = %s"
+        values.append(chosen["user"])
+    if chosen["show"]:
+        where += " AND action = %s"
+        values.append(int(chosen["show"] == "added"))
     with db.read() as cur:
         cur.execute("SELECT MAX(id) AS id FROM category_events")
         last = cur.fetchone()["id"] or 0
-        cur.execute("SELECT COUNT(*) AS n FROM category_events WHERE timestamp BETWEEN %s AND %s", limits)
+        cur.execute(f"SELECT COUNT(*) AS n FROM category_events WHERE {where}", values)
         total = cur.fetchone()["n"]
         pages = max(1, -(-total // per_page))
         page = min(page, pages)
         cur.execute(
             f"SELECT {live.columns} FROM category_events "
-            "WHERE timestamp BETWEEN %s AND %s ORDER BY timestamp DESC, id DESC LIMIT %s OFFSET %s",
-            (*limits, per_page, (page - 1) * per_page),
+            f"WHERE {where} ORDER BY timestamp DESC, id DESC LIMIT %s OFFSET %s",
+            (*values, per_page, (page - 1) * per_page),
         )
         rows = cur.fetchall()
         seen = db.get_state(cur, "last_seen")
-    return {"rows": rows, "total": total, "page": page, "pages": pages, "seen": seen, "month": month, "last": last}
+    return {"rows": rows, "total": total, "page": page, "pages": pages, "seen": seen, "month": month, "last": last, "chosen": chosen, "filtered": {k: v for k, v in chosen.items() if v}}
 
 
 @app.route("/tracker")
@@ -118,6 +130,14 @@ def live_entries():
     last = request.headers.get("Last-Event-ID") or request.args.get("after", "")
     if not (last.isascii() and last.isdigit()):
         abort(404)
+    chosen = filters()
+
+    def wanted(row):
+        return (
+            (not chosen["user"] or row["actor"].casefold() == chosen["user"].casefold())
+            and (not chosen["show"] or row["action"] == (chosen["show"] == "added"))
+        )
+
     viewer = live.join()
     if not viewer:
         # 204 tells the browser to stop asking
@@ -133,7 +153,7 @@ def live_entries():
             if len(rows) > per_page:
                 yield "event: reload\ndata: 1\n\n"
                 return
-            entries = [{"month": r["timestamp"][:6], "html": render_template("entry.html", r=r)} for r in rows]
+            entries = [{"month": r["timestamp"][:6], "html": render_template("entry.html", r=r)} for r in rows if wanted(r)]
             place = f"id: {rows[-1]['id']}\n" if rows else ""
             yield f"{place}data: {json.dumps({'entries': entries, 'seen': seen})}\n\n"
 
@@ -159,7 +179,7 @@ def archived(name):
     if not month:
         abort(404)
     found = events(month, page_number())
-    if not found["total"]:
+    if not found["total"] and not found["filtered"]:
         abort(404)
     return render_template("tracker.html", **found, live=False)
 
