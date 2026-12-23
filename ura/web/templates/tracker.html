@@ -1,0 +1,60 @@
+{# by ARandomName123, bootstrap by Max, license: GPL-3.0-or-later #}
+{% extends "base.html" %}
+{% block heading %}{{ "Tracker" if live else month_title(month) }}{% endblock %}
+{% block main %}
+<p>Pages added to and removed from <a href="https://en.wikipedia.org/wiki/Category:All_articles_lacking_sources">All articles lacking sources</a> and <a href="https://en.wikipedia.org/wiki/Category:All_unreferenced_BLPs">All unreferenced BLPs</a>, without bots. Newest first, times are UTC.</p>
+<div class="panel panel-default">
+  <div class="panel-heading">
+    <span><strong><span id="total" data-n="{{ total }}">{{ "{:,}".format(total) }}</span> in {{ month_title(month) }}</strong></span>
+    {% if live %}<span class="small text-right">{% if page == 1 %}<span class="label label-default" id="live">connecting</span> {% endif %}up to <span id="seen">{{ seen or "unknown" }}</span></span>{% endif %}
+  </div>
+  <ul class="list-group" id="list">
+    {% for r in rows %}{% include "entry.html" %}{% else %}<li class="list-group-item text-muted" id="empty">Nothing here yet this month.</li>{% endfor %}
+  </ul>
+</div>
+{% if pages > 1 %}
+<nav aria-label="Pages">
+  <ul class="pager">
+    <li{% if page == 1 %} class="disabled"{% endif %}><a{% if page > 1 %} href="?page={{ page - 1 }}"{% endif %}>Newer</a></li>
+    <li>Page {{ page }} of {{ pages }}</li>
+    <li{% if page == pages %} class="disabled"{% endif %}><a{% if page < pages %} href="?page={{ page + 1 }}"{% endif %}>Older</a></li>
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}
+{% block script %}
+{% if live and page == 1 %}
+<script>
+const $ = id => document.getElementById(id), list = $('list'), total = $('total');
+let last = {{ last }}, stream;
+const say = (text, look) => { $('live').textContent = text; $('live').className = 'label label-' + look; };
+
+function connect() {
+  stream = new EventSource('{{ url_for("live_entries") }}?after=' + last);
+  stream.onopen = () => say('live', 'success');
+  stream.onerror = () => stream.readyState === EventSource.CLOSED ? say('not live, reload the page', 'warning') : say('connecting', 'default');
+  stream.addEventListener('reload', () => location.reload());
+  stream.onmessage = e => {
+    const { entries, seen } = JSON.parse(e.data);
+    last = e.lastEventId || last;
+    $('seen').textContent = seen || 'unknown';
+    // a new month starts with an empty list
+    if (entries.some(x => x.month > '{{ month }}')) return location.reload();
+    for (const x of entries.filter(x => x.month === '{{ month }}')) {
+      if ($('empty')) $('empty').remove();
+      list.insertAdjacentHTML('afterbegin', x.html);
+      total.dataset.n++;
+    }
+    total.textContent = Number(total.dataset.n).toLocaleString('en');
+    while (list.children.length > 100) list.lastElementChild.remove();
+  };
+}
+connect();
+// nobody looks at a hidden tab. it gets what it missed when it's back
+document.addEventListener('visibilitychange', () => {
+  stream.close();
+  if (!document.hidden) connect();
+});
+</script>
+{% endif %}
+{% endblock %}
