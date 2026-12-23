@@ -1,0 +1,65 @@
+{# by ARandomName123 and Max, license: GPL-3.0-or-later #}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if self.heading() != "URA tools" %}{{ self.heading() }} - {% endif %}URA tools</title>
+<link rel="stylesheet" href="{{ cdn }}/3.3.7/css/bootstrap.min.css">
+<link rel="stylesheet" href="{{ cdn }}/3.2.0/css/bootstrap-theme.min.css">
+<link rel="icon" href="data:,">
+<style>
+body { display: flex; flex-direction: column; min-height: 100vh; }
+main { flex-grow: 1; padding-bottom: 20px; }
+h1 { margin: 10px 0; font-size: 28px; }
+.navbar { margin-bottom: 20px; }
+.panel-heading { display: flex; justify-content: space-between; align-items: center; min-height: 45px; }
+.table > thead > tr > th, .table > tbody > tr > td { padding: 10px 15px; }
+summary { display: list-item; cursor: pointer; }
+.line { display: flex; justify-content: space-between; align-items: flex-start; padding: 5px 0; }
+.line + .line { border-top: 1px solid #eee; }
+.line .btn { flex-shrink: 0; margin-left: 10px; }
+.break { overflow-wrap: anywhere; }
+footer { padding: 15px 0; border-top: 1px solid #ddd; }
+.spinner { display: inline-block; width: 14px; height: 14px; margin-right: 4px; border: 2px solid; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; animation: turn .8s linear infinite; }
+.spinner.hidden { display: none; }
+@keyframes turn { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<nav class="navbar navbar-default navbar-static-top">
+  <div class="container">
+    <div class="navbar-header">
+      <button class="navbar-toggle collapsed" id="toggle" type="button" aria-controls="menu" aria-expanded="false"><span class="sr-only">Menu</span><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span></button>
+      <a class="navbar-brand" href="{{ url_for('home') }}">URA tools</a>
+    </div>
+    <div class="collapse navbar-collapse" id="menu">
+      <ul class="nav navbar-nav">
+        {% for page, name, others in [("review_page", "Review", []), ("tracker", "Tracker", []), ("archive", "Archive", ["archived"]), ("status", "Status", [])] %}
+        <li{% if request.endpoint == page or request.endpoint in others %} class="active"{% endif %}><a href="{{ url_for(page) }}">{{ name }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</nav>
+<main>
+<div class="container">
+<h1>{% block heading %}URA tools{% endblock %}</h1>
+{% block main %}{% endblock %}
+</div>
+</main>
+<footer class="text-center text-muted small">
+  <div class="container">
+    <div>Brought to you by <a href="https://en.wikipedia.org/wiki/User:{{ owner }}">{{ owner }}</a> and <a href="https://meta.wikimedia.org/wiki/User:Max">Max</a></div>
+    <div><a href="{{ repo }}">Source</a>{% if commit %} (<a href="{{ repo }}/commit/{{ commit }}">{{ commit[:7] }}</a>){% endif %} &middot; <a href="{{ repo }}/issues">Report an issue</a></div>
+  </div>
+</footer>
+<script>
+// the menu on phones, without loading jquery for it
+document.getElementById('toggle').addEventListener('click', e => {
+  e.currentTarget.setAttribute('aria-expanded', document.getElementById('menu').classList.toggle('in'));
+});
+</script>
+{% block script %}{% endblock %}
+</body>
+</html>
