@@ -1,0 +1,112 @@
+{# by ARandomName123, bootstrap by Max, license: GPL-3.0-or-later #}
+{% extends "base.html" %}
+{% block heading %}Review{% endblock %}
+{% block main %}
+<p>Edits of a backlog drive that nobody has reviewed yet. This can take about 10 seconds.</p>
+<div class="panel panel-default">
+  <div class="panel-body">
+    <form id="search">
+      <div class="row">
+        <div class="form-group col-sm-4">
+          <label for="month">Month</label>
+          <select class="form-control" id="month" name="month">
+            {% for d in choices %}<option value="{{ d.tag }}" data-tag="{{ d.tag }}" data-from="{{ d.start }}" data-to="{{ d.end }}" data-page="{{ d.page }}"{% if d.tag == drive.month %} selected{% endif %}>{{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group col-sm-8">
+          <label for="user">User</label>
+          <input class="form-control" id="user" name="user" value="{{ user }}" placeholder="Leave empty for everyone in the drive" autocomplete="off">
+        </div>
+      </div>
+      <details{% if problems or (drive.tag, drive.start, drive.end, drive.page) != (standard.tag, standard.start, standard.end, standard.page) %} open{% endif %}>
+        <summary class="form-group">More options</summary>
+        <div class="row">
+          <div class="form-group col-sm-4">
+            <label for="tag">Tag in the edit summary</label>
+            <input class="form-control" id="tag" name="tag" value="{{ drive.tag }}" maxlength="30" autocomplete="off">
+          </div>
+          <div class="form-group col-sm-4">
+            <label for="from">From</label>
+            <input class="form-control" id="from" name="from" type="date" value="{{ drive.start }}">
+          </div>
+          <div class="form-group col-sm-4">
+            <label for="to">To</label>
+            <input class="form-control" id="to" name="to" type="date" value="{{ drive.end }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="page">Drive page</label>
+          <div class="input-group">
+            <span class="input-group-addon">Wikipedia:</span>
+            <input class="form-control" id="page" name="page" value="{{ drive.page }}" maxlength="200" autocomplete="off">
+          </div>
+          <p class="help-block">Its subpages /Reviews and /Participants are used.</p>
+        </div>
+      </details>
+      <button class="btn btn-primary" type="submit"><span class="spinner hidden" aria-hidden="true"></span>Search</button>
+    </form>
+  </div>
+</div>
+{% for text in problems %}<div class="alert alert-warning">{{ text }}</div>{% endfor %}
+{% if not found %}<div class="alert alert-warning">There is no page <a class="alert-link" href="https://en.wikipedia.org/wiki/Wikipedia:{{ drive.page|replace(' ', '_')|urlencode }}/Reviews">Wikipedia:{{ drive.page }}/Reviews</a>, so nothing counts as reviewed.</div>{% endif %}
+{% if error %}
+<div class="alert alert-danger">Wikipedia did not answer. Please try again in a minute.</div>
+{% elif rows is not none and not rows %}
+<div class="alert alert-info">Nothing to review{% if user %} for <a class="alert-link" href="https://en.wikipedia.org/wiki/User:{{ user|replace(' ', '_')|urlencode }}">{{ user }}</a>. Usernames are case sensitive{% endif %}.</div>
+{% elif rows %}
+<div class="panel panel-default">
+  <div class="panel-heading"><strong>{{ "{:,}".format(rows|length) }} to review</strong><button class="btn btn-default btn-xs" id="copy" type="button">Copy all</button></div>
+  <div class="panel-body break" id="lines">
+{% for r in rows %}<div class="line"><span># [[{{ r.title }}]] – [[User:{{ r.user }}]]: <a href="https://en.wikipedia.org/wiki/Special:Diff/{{ r.diff }}" target="_blank" rel="noopener">[[Special:Diff/{{ r.diff }}]]</a> {{ "{{y}}/{{n}}" }}</span><button class="btn btn-link btn-xs" type="button" title="Copy this line" aria-label="Copy this line"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="#copy-icon"/></svg></button></div>
+{% endfor %}</div>
+  <svg class="hidden" aria-hidden="true">
+    <symbol id="copy-icon" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/><path d="M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/></symbol>
+    <symbol id="done-icon" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8"/></symbol>
+  </svg>
+</div>
+{% endif %}
+{% endblock %}
+{% block script %}
+<script>
+const form = document.getElementById('search'), month = form.month, button = form.querySelector('button');
+const extra = ['tag', 'from', 'to', 'page'].map(name => form.elements[name]);
+const standard = field => month.selectedOptions[0].dataset[field.name];
+const busy = on => { button.disabled = on; button.firstElementChild.classList.toggle('hidden', !on); };
+
+month.addEventListener('change', () => extra.forEach(field => { field.value = standard(field); }));
+form.addEventListener('submit', () => {
+  // only what differs from the month goes into the link
+  extra.forEach(field => { field.disabled = field.value === standard(field); });
+  busy(true);
+});
+// going back shows the old page as it was left
+addEventListener('pageshow', () => { extra.forEach(field => { field.disabled = false; }); busy(false); });
+
+const lines = document.getElementById('lines');
+if (lines) {
+  const text = line => line.firstElementChild.textContent.trim();
+  const copy = async (value, done, fallback) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      done(true);
+      setTimeout(() => done(false), 2000);
+    } catch (e) {
+      // copying isn't allowed, so select it instead
+      getSelection().selectAllChildren(fallback);
+    }
+  };
+  const all = document.getElementById('copy');
+  all.addEventListener('click', () => copy([...lines.children].map(text).join('\n'), on => { all.textContent = on ? 'Copied' : 'Copy all'; }, lines));
+  lines.addEventListener('click', e => {
+    const one = e.target.closest('button');
+    if (!one) return;
+    const line = one.parentElement;
+    copy(text(line), on => {
+      one.querySelector('use').setAttribute('href', on ? '#done-icon' : '#copy-icon');
+      one.title = on ? 'Copied' : 'Copy this line';
+    }, line.firstElementChild);
+  });
+}
+</script>
+{% endblock %}
