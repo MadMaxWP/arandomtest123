@@ -1,5 +1,7 @@
-# by ARandomName123 with petscan queries from SunloungerFrog, reworked by Max
-# license: GPL-3.0-or-later
+# Authored by ARandomName123 (https://en.wikipedia.org/wiki/User:ARandomName123)
+# and Max (https://meta.wikimedia.org/wiki/User:Max)
+# PetScan queries by SunloungerFrog (https://en.wikipedia.org/wiki/User:SunloungerFrog)
+# SPDX-License-Identifier: GPL-3.0-or-later
 import json
 import time
 from datetime import datetime, timezone

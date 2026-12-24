@@ -1,6 +1,6 @@
 # copies the old files to toolsdb. runs on the bastion, more than once is fine
-# by Max
-# license: GPL-3.0-or-later
+# Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+# SPDX-License-Identifier: GPL-3.0-or-later
 import re
 import sys
 from pathlib import Path

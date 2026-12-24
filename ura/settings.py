@@ -1,5 +1,5 @@
-# by Max
-# license: GPL-3.0-or-later
+# Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+# SPDX-License-Identifier: GPL-3.0-or-later
 import os
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -1,5 +1,6 @@
-# by ARandomName123, moved to toolsdb and bootstrap by Max
-# license: GPL-3.0-or-later
+# Authored by ARandomName123 (https://en.wikipedia.org/wiki/User:ARandomName123)
+# and Max (https://meta.wikimedia.org/wiki/User:Max)
+# SPDX-License-Identifier: GPL-3.0-or-later
 import json
 import re
 import time

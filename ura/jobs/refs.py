@@ -1,5 +1,6 @@
-# by ARandomName123 with help from ChatGPT, tidied by Max
-# license: GPL-3.0-or-later
+# Authored by ARandomName123 (https://en.wikipedia.org/wiki/User:ARandomName123), with help from ChatGPT
+# and Max (https://meta.wikimedia.org/wiki/User:Max)
+# SPDX-License-Identifier: GPL-3.0-or-later
 import re
 
 # templates and words that mean the page has a source, or doesn't need one

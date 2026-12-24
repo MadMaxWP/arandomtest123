@@ -1,5 +1,5 @@
--- by Max
--- license: GPL-3.0-or-later
+-- Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+-- SPDX-License-Identifier: GPL-3.0-or-later
 
 CREATE TABLE IF NOT EXISTS category_events (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,

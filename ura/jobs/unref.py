@@ -1,5 +1,7 @@
-# by ARandomName123 with sql from SunloungerFrog and help from ChatGPT, moved to toolsdb by Max
-# license: GPL-3.0-or-later
+# Authored by ARandomName123 (https://en.wikipedia.org/wiki/User:ARandomName123), with help from ChatGPT
+# and Max (https://meta.wikimedia.org/wiki/User:Max)
+# Some SQL queries by SunloungerFrog (https://en.wikipedia.org/wiki/User:SunloungerFrog)
+# SPDX-License-Identifier: GPL-3.0-or-later
 import re
 from datetime import datetime, timedelta, timezone
 
