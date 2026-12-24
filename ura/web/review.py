@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 import pymysql
 import requests
 
-from ura import db, months, settings
+from ura import db, drives as all_drives, months, settings
 
 kept = {"until": 0, "drives": []}
 
@@ -40,8 +40,7 @@ ORDER BY MIN(rev_timestamp)
 
 
 def clean(name):
-    name = re.sub(r"^\s*user\s*:", "", name, flags=re.IGNORECASE).replace("_", " ").strip()
-    return name[:1].upper() + name[1:]
+    return all_drives.clean(re.sub(r"^\s*user\s*:", "", name, flags=re.IGNORECASE))
 
 
 def drives():
@@ -72,21 +71,19 @@ def drives():
 
 def reviewed(page):
     r = requests.get("https://en.wikipedia.org/w/index.php", headers={"User-Agent": settings.user_agent}, timeout=20, params={
-        "title": f"Wikipedia:{page}/Reviews", "action": "raw",
+        "title": page, "action": "raw",
     })
     r.raise_for_status()
     return {int(x) for x in re.findall(r"\[\[Special:Diff/(\d+)\]\]", r.text) + re.findall(r"oldid (\d+)\}\}", r.text)}
 
 
 def waiting(user, drive):
-    done = reviewed(drive["page"])
-    any_case = "".join(f"[{c.upper()}{c.lower()}]" if c.isalpha() else c for c in drive["tag"])
-    page = drive["page"].replace(" ", "_")
+    done = reviewed(drive["reviews"])
+    participants = drive["participants"].removeprefix("Wikipedia:").replace(" ", "_")
     with db.enwiki() as cur:
         cur.execute(query.format(users="" if user else users_on_page, user="AND actor_name = %(user)s" if user else ""), {
-            "participants": f"{page[:1].upper()}{page[1:]}/Participants",
-            "first": f"{drive['start']:%Y%m%d}000000", "last": f"{drive['end']:%Y%m%d}235959",
-            "tag": f"(^|[^A-Za-z0-9]){any_case}([^A-Za-z0-9]|$)", "review": f"{any_case}[Rr][Ee][Vv][Ii][Ee][Ww]", "user": user,
+            "participants": participants, **all_drives.sql_values(drive),
+            "review": f"{all_drives.any_case(drive['tag'])}[Rr][Ee][Vv][Ii][Ee][Ww]", "user": user,
         })
         rows = cur.fetchall()
     return [{**r, "title": r["title"].replace("_", " ")} for r in rows if r["diff"] not in done]

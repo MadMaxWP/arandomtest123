@@ -41,10 +41,12 @@ h1 + p { margin-bottom: 15px; }
 .label { display: inline-block; padding: 4px 6px; font-size: 11px; line-height: 1; vertical-align: 1px; }
 .state { display: flex; align-items: center; gap: 6px; }
 time { white-space: nowrap; }
-.table > thead > tr > th, .table > tbody > tr > td { padding: 10px 15px; }
+.table > thead > tr > th, .table > tbody > tr > td, .table > tfoot > tr > th { padding: 10px 15px; }
+pre { margin: 10px 0 0; white-space: pre-wrap; }
 .line { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .line .btn { flex-shrink: 0; padding: 0; line-height: 20px; }
 .line svg { display: block; margin: 3px 0; }
+.nav-tabs { margin-bottom: 20px; }
 .rank { width: 1%; }
 .edits { width: 45%; }
 summary { display: list-item; cursor: pointer; }
@@ -70,7 +72,7 @@ footer { padding: 15px 0; border-top: 1px solid #ddd; }
     </div>
     <div class="collapse navbar-collapse" id="menu">
       <ul class="nav navbar-nav">
-        {% for page, name, others in [("review_page", "Review", []), ("tracker", "Tracker", []), ("leaderboard", "Leaderboard", []), ("lists", "Lists", ["one_list"]), ("statistics", "Statistics", []), ("archive", "Archive", ["archived"]), ("status", "Status", [])] %}
+        {% for page, name, others in [("review_page", "Review", []), ("tracker", "Tracker", []), ("leaderboard", "Leaderboard", []), ("drive", "Drive", ["drive_progress", "drive_awards"]), ("lists", "Lists", ["one_list"]), ("statistics", "Statistics", []), ("archive", "Archive", ["archived"]), ("status", "Status", [])] %}
         <li{% if request.endpoint == page or request.endpoint in others %} class="active"{% endif %}><a href="{{ url_for(page) }}">{{ name }}</a></li>
         {% endfor %}
       </ul>
@@ -79,7 +81,7 @@ footer { padding: 15px 0; border-top: 1px solid #ddd; }
 </nav>
 <main>
 <div class="container">
-<h1>{% block heading %}URA tools{% endblock %}{% if json_link %} <a class="btn btn-default btn-xs" href="{{ json_link }}">JSON</a>{% endif %}</h1>
+<h1>{% block heading %}URA tools{% endblock %}{% if links %}<span class="state">{% for name, link in links %}<a class="btn btn-default btn-xs" href="{{ link }}">{{ name }}</a>{% endfor %}</span>{% endif %}</h1>
 {% block main %}{% endblock %}
 </div>
 </main>

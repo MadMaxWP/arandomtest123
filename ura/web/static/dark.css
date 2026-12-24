@@ -27,6 +27,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
 [data-theme=dark] .table > thead > tr > th, [data-theme=dark] .table > tbody > tr > td { border-color: #3a3f45; }
 [data-theme=dark] .table-hover > tbody > tr:hover { background: #2a2e33; }
 
+[data-theme=dark] .table > tfoot > tr > th { border-color: #3a3f45; }
+[data-theme=dark] .nav-tabs { border-color: #3a3f45; }
+[data-theme=dark] .nav-tabs > li > a:hover { background: #2a2e33; border-color: #3a3f45; }
+[data-theme=dark] .nav-tabs > .active > a, [data-theme=dark] .nav-tabs > .active > a:hover { color: #ddd; background: #202327; border-color: #3a3f45 #3a3f45 #202327; }
+[data-theme=dark] pre { color: #ddd; background: #16181b; border-color: #3a3f45; }
+
 [data-theme=dark] .form-control { color: #ddd; background: #16181b; border-color: #4a5057; }
 [data-theme=dark] .form-control::placeholder { color: #969da5; }
 [data-theme=dark] .btn-default, [data-theme=dark] .pager li > a { color: #ddd; text-shadow: none; background: #30353a; border-color: #4a5057; }

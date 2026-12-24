@@ -1,0 +1,44 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% extends "base.html" %}
+{% block heading %}{{ drive.name if drive else "Backlog" }} drive{% endblock %}
+{% block main %}
+<ul class="nav nav-tabs">
+  {% for page, name in [("drive", "Leaderboard"), ("drive_progress", "Progress"), ("drive_awards", "Awards")] %}
+  <li{% if tab == page %} class="active"{% endif %}><a href="{{ url_for(page, drive=request.args.get('drive')) }}">{{ name }}</a></li>
+  {% endfor %}
+</ul>
+<div class="panel panel-default">
+  <div class="panel-body">
+    <form>
+      <div class="form-group">
+        <label for="drive">Drive</label>
+        <select class="form-control" id="drive" name="drive">
+          {% if not drive %}<option value="">Pick a past drive</option>{% endif %}
+          {% for d in drives %}<option value="{{ d.tag }}"{% if drive and d.tag == drive.tag %} selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit"><span class="spinner hidden" aria-hidden="true"></span>Show</button>
+    </form>
+  </div>
+</div>
+{% if not drive %}
+<div class="alert alert-info">No backlog drive is running right now.</div>
+{% elif state == "upcoming" %}
+<div class="alert alert-info">This drive starts on {{ drive.start }}.</div>
+{% else %}
+<p>{{ "Running until" if state == "running" else "Ended on" }} {{ drive.end }}. <a href="https://en.wikipedia.org/wiki/Wikipedia:{{ drive.page|replace(' ', '_')|urlencode }}">Drive page</a> &middot; <a href="https://en.wikipedia.org/wiki/{{ drive.participants|replace(' ', '_')|urlencode }}">Participants</a> &middot; <a href="https://en.wikipedia.org/wiki/{{ drive.reviews|replace(' ', '_')|urlencode }}">Reviews</a></p>
+{% block content %}{% endblock %}
+{% endif %}
+{% endblock %}
+{% block script %}
+<script>
+const button = document.querySelector('form button');
+const busy = on => { button.disabled = on; button.firstElementChild.classList.toggle('hidden', !on); };
+document.querySelector('form').addEventListener('submit', () => busy(true));
+addEventListener('pageshow', () => busy(false));
+</script>
+{% endblock %}

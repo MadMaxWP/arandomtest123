@@ -9,7 +9,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <div class="alert alert-{{ 'warning' if late else 'success' }}">Tracker {% if late %}is behind, {% endif %}updated {% if seen %}{{ seen|when }}{% else %}never{% endif %}</div>
 <div class="panel panel-default">
   <ul class="list-group">
-  {% set results = {"leaderboard": url_for("leaderboard"), "statupdate": url_for("statistics") ~ "#ura", "wpnstatupdate": url_for("statistics") ~ "#notability", "unrefupdate": url_for("lists"), "drive": url_for("drive")} %}
+  {% set results = {"leaderboard": url_for("leaderboard"), "statupdate": url_for("statistics") ~ "#ura", "wpnstatupdate": url_for("statistics") ~ "#notability", "unrefupdate": url_for("lists"), "drive": url_for("drive_progress"), "driveleaderboard": url_for("drive")} %}
   {% for job, how in schedule.items() %}
   {% set r = runs.get(job) %}
     <li class="list-group-item">

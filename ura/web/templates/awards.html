@@ -1,0 +1,22 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% extends "drive_base.html" %}
+{% block content %}
+{% if state == "running" %}<div class="alert alert-warning">The drive is still running, so this can change.</div>{% endif %}
+<div class="panel panel-default">
+  <div class="panel-heading"><strong>{{ "{:,}".format(winners|length) }} users get an award</strong><a class="small" href="{{ repo }}/blob/main/DEVELOPERS.md#sending-the-awards">How to send them</a></div>
+  <ul class="list-group">
+    {% for w in winners %}
+    <li class="list-group-item">
+      <div><strong>{{ w.rank }}.</strong> <a href="https://en.wikipedia.org/wiki/User_talk:{{ w.user|replace(' ', '_')|urlencode }}">{{ w.user }}</a>, {{ "{:,g}".format(w.total) }} point{{ "" if w.total == 1 else "s" }}</div>
+      <div class="small">{% for x in w.images %}<a href="https://commons.wikimedia.org/wiki/File:{{ x|replace(' ', '_') }}">{{ x[:-4] }}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}</div>
+      <details><summary>Barnstar</summary><pre>== {{ title }} ==
+{{ w.text }}</pre></details>
+    </li>
+    {% else %}<li class="list-group-item text-muted">Nobody has a point yet.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

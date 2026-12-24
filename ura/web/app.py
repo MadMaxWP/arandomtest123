@@ -11,7 +11,7 @@ import requests
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, stream_with_context, url_for
 from markupsafe import Markup
 
-from ura import db, months, settings, version
+from ura import db, drives, months, settings, version
 from ura.web import live, results, review
 
 app = Flask(__name__)
@@ -19,6 +19,7 @@ app.json.sort_keys = False
 per_page = 100
 schedule = {
     "leaderboard": "every hour", "statupdate": "every day", "wpnstatupdate": "every day", "unrefupdate": "every day", "drive": "every day, only does something during a drive",
+    "driveleaderboard": "every hour, only does something during a drive",
 }
 kept = {}
 
@@ -43,11 +44,16 @@ def wants_json():
     return request.args.get("format") == "json"
 
 
-def answer(template, data, code=200, /, **more):
-    # every page is also there as json, with ?format=json
+def answer(template, data, code=200, /, wikitext=None, **more):
+    # every page is also there as json with ?format=json, some as wikitext with ?format=wikitext
+    if wikitext is not None and request.args.get("format") == "wikitext":
+        return Response(wikitext, code, {"Access-Control-Allow-Origin": "*"}, mimetype="text/plain")
     if not wants_json():
-        args = {**(request.view_args or {}), **request.args.to_dict(), "format": "json"}
-        return render_template(template, json_link=url_for(request.endpoint, **args), **more), code
+        args = {**(request.view_args or {}), **request.args.to_dict()}
+        links = [("JSON", url_for(request.endpoint, **{**args, "format": "json"}))]
+        if wikitext is not None:
+            links.append(("Wikitext", url_for(request.endpoint, **{**args, "format": "wikitext"})))
+        return render_template(template, links=links, **more), code
     resp = jsonify(data)
     resp.headers["Access-Control-Allow-Origin"] = "*"
     return resp, code
@@ -103,9 +109,9 @@ def home():
 def review_page():
     if request.method == "POST":
         return redirect(url_for("review_page", user=request.form.get("text", "")))
-    drives = review.drives()
-    drive = next((d for d in drives if d["tag"] == request.args.get("drive")), drives[0])
-    page = {"drives": drives, "drive": drive, "user": review.clean(request.args.get("user", "")), "rows": None}
+    choices = review.drives()
+    drive = next((d for d in choices if d["tag"] == request.args.get("drive")), choices[0])
+    page = {"drives": choices, "drive": drive, "user": review.clean(request.args.get("user", "")), "rows": None}
     data = {"drive": drive["tag"], "user": page["user"], "edits": []}
     if "user" not in request.args and not wants_json():
         return answer("review.html", data, **page)
@@ -288,15 +294,46 @@ def statistics():
     return answer("statistics.html", data, tables=[("ura", "Unreferenced articles", data["ura"]), ("notability", "Notability", data["notability"])])
 
 
+def pick_drive():
+    # the drive in the link, or the one that is running
+    choices, now = review.drives(), drives.current()
+    if now and now["tag"] not in [d["tag"] for d in choices]:
+        choices = [now, *choices]
+    chosen = next((d for d in choices if d["tag"] == request.args.get("drive", "").upper()), now)
+    page = {"drives": choices, "drive": chosen, "state": drives.state(chosen) if chosen else None, "tab": request.endpoint}
+    data = {"drive": chosen["tag"] if chosen else None, "active": bool(now and chosen and now["tag"] == chosen["tag"]), "state": page["state"]}
+    if chosen:
+        data.update(start=chosen["start"].isoformat(), end=chosen["end"].isoformat())
+    return chosen, page, data
+
+
 @app.route("/drive")
 def drive():
-    drives = review.drives()
-    chosen = next((d for d in drives if d["tag"] == request.args.get("drive")), drives[0])
-    data = {
-        "drive": chosen["tag"], "progress": results.progress(chosen["tag"], "progress"),
-        "total_progress": results.progress(chosen["tag"], "totalprogress"), "adjustments": results.adjustments(chosen["tag"]),
-    }
-    return answer("drive.html", data, drives=drives, drive=chosen, data=data)
+    chosen, page, data = pick_drive()
+    if not chosen or page["state"] == "upcoming":
+        return answer("drive.html", {**data, "users": []}, **page)
+    found = drives.board(chosen)
+    total = drives.sums(found["users"])
+    data.update(updated=iso(found["updated"]), totals=total, users=found["users"])
+    return answer("drive.html", data, wikitext=drives.wikitext(found), **page, users=found["users"], total=total, updated=found["updated"], saved=data["active"] and settings.drive["bot"])
+
+
+@app.route("/drive/progress")
+def drive_progress():
+    chosen, page, data = pick_drive()
+    tables = [("Articles in the category", "progress"), ("All unreferenced articles", "total_progress")] if chosen else []
+    data.update({key: results.progress(chosen[key]) for _, key in tables})
+    return answer("progress.html", data, **page, tables=[(name, chosen[key], data[key]) for name, key in tables])
+
+
+@app.route("/drive/awards")
+def drive_awards():
+    chosen, page, data = pick_drive()
+    if not chosen or page["state"] == "upcoming":
+        return answer("awards.html", {**data, "awards": []}, **page)
+    winners = drives.awards(chosen, drives.board(chosen))
+    data.update(title=drives.awards_title(chosen), awards=winners)
+    return answer("awards.html", data, wikitext=drives.awards_wikitext(winners), **page, winners=winners, title=data["title"])
 
 
 if __name__ == "__main__":

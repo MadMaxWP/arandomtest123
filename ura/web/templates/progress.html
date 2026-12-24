@@ -1,0 +1,20 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% extends "drive_base.html" %}
+{% block content %}
+{% for name, page, rows in tables %}
+<div class="panel panel-default">
+  <div class="panel-heading"><strong>{{ name }}</strong><a class="small" href="https://en.wikipedia.org/wiki/{{ page|replace(' ', '_')|urlencode }}">On Wikipedia</a></div>
+  <table class="table table-hover">
+    <thead><tr><th scope="col">Date</th><th scope="col" class="text-right">Editors</th><th scope="col" class="text-right">Articles</th></tr></thead>
+    <tbody>
+    {% for r in rows|reverse %}<tr><td>{{ r.date }}</td><td class="text-right">{{ "{:,}".format(r.editors) }}</td><td class="text-right">{{ "{:,}".format(r.articles) }}</td></tr>
+    {% else %}<tr><td colspan="3" class="text-muted">Nothing saved for this drive.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+{% endblock %}

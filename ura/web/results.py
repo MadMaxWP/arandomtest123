@@ -2,30 +2,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import json
 import re
-import time
 
-import requests
-
-from ura import db, months, settings
+from ura import db, months, wiki
 
 commons = {"ura": "Data:URAstats Data.tab", "notability": "Data:Notability statistics data.tab"}
 progress_row = re.compile(r"\{\{GAN changes\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|")
-adjustment_row = re.compile(r"^\* ?(.+): -(\d+) ", re.MULTILINE)
-kept = {}
-
-
-def raw(host, title):
-    # the text of a wiki page, asked for at most every 10 minutes. empty if there is no such page
-    until, text = kept.get(title, (0, None))
-    if until < time.monotonic():
-        r = requests.get(f"https://{host}/w/index.php", headers={"User-Agent": settings.user_agent}, timeout=20, params={
-            "title": title, "action": "raw",
-        })
-        if r.status_code != 404:
-            r.raise_for_status()
-        text = "" if r.status_code == 404 else r.content.decode()
-        kept[title] = (time.monotonic() + 600, text)
-    return text
 
 
 def ranked(users):
@@ -76,7 +57,7 @@ def list_pages(number):
 
 
 def statistics(name):
-    data = json.loads(raw("commons.wikimedia.org", commons[name]))
+    data = json.loads(wiki.read("commons.wikimedia.org", commons[name]))
     fields = data.get("schema", {}).get("fields", [])
     return {
         "page": commons[name],
@@ -85,14 +66,8 @@ def statistics(name):
     }
 
 
-def progress(tag, name):
-    text = raw("en.wikipedia.org", f"User:{settings.bot}/{tag}/{name}")
+def progress(title):
     return [
         {"date": f"{year}-{int(month):02d}-{int(day):02d}", "editors": int(editors), "articles": int(number)}
-        for year, month, day, editors, number in progress_row.findall(text)
+        for year, month, day, editors, number in progress_row.findall(wiki.enwiki(title))
     ]
-
-
-def adjustments(tag):
-    text = raw("en.wikipedia.org", f"User:{settings.bot}/{tag[0] + tag[1:3].lower() + tag[3:]}DriveAdjustments")
-    return [{"user": user, "rejected": int(n)} for user, n in adjustment_row.findall(text)]
