@@ -65,6 +65,9 @@ def entry(change):
     found = moved.match(change.get("comment", ""))
     if change.get("type") != "categorize" or change["title"] not in titles or change.get("bot") or not found:
         return None
+    # the name can be hidden
+    if not change.get("user"):
+        return None
     url = change.get("notify_url") or ""
     return {
         "category": titles[change["title"]], "page_name": found[1], "actor": change["user"],
