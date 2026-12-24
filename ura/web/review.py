@@ -12,28 +12,17 @@ from ura import db, drives as all_drives, months, settings
 
 kept = {"until": 0, "drives": []}
 
-users_on_page = """
-JOIN (
-  SELECT DISTINCT REPLACE(SUBSTRING_INDEX(lt_title, '/', 1), '_', ' ') AS name
-  FROM pagelinks
-  JOIN linktarget ON lt_id = pl_target_id
-  JOIN page ON page_id = pl_from
-  WHERE page_namespace = 4 AND page_title = %(participants)s AND lt_namespace = 2
-) users ON users.name = actor_name
-"""
-
 query = """
 SELECT CONVERT(actor_name USING utf8mb4) AS user, MIN(rev_id) AS diff, CONVERT(p.page_title USING utf8mb4) AS title
 FROM revision_userindex
 JOIN actor ON actor_id = rev_actor
 JOIN comment ON comment_id = rev_comment_id
 JOIN page p ON p.page_id = rev_page
-{users}
 WHERE p.page_namespace = 0
   AND rev_timestamp BETWEEN %(first)s AND %(last)s
   AND comment_text REGEXP %(tag)s
   AND comment_text NOT REGEXP %(review)s
-  {user}
+  AND actor_name IN %(users)s
 GROUP BY actor_name, rev_page, p.page_title
 ORDER BY MIN(rev_timestamp)
 """
@@ -79,11 +68,13 @@ def reviewed(page):
 
 def waiting(user, drive):
     done = reviewed(drive["reviews"])
-    participants = drive["participants"].removeprefix("Wikipedia:").replace(" ", "_")
+    users = [user] if user else all_drives.participants(drive["participants"])
+    if not users:
+        return []
     with db.enwiki() as cur:
-        cur.execute(query.format(users="" if user else users_on_page, user="AND actor_name = %(user)s" if user else ""), {
-            "participants": participants, **all_drives.sql_values(drive),
-            "review": f"{all_drives.any_case(drive['tag'])}[Rr][Ee][Vv][Ii][Ee][Ww]", "user": user,
+        cur.execute(query, {
+            "users": users, **all_drives.sql_values(drive),
+            "review": f"{all_drives.any_case(drive['tag'])}[Rr][Ee][Vv][Ii][Ee][Ww]",
         })
         rows = cur.fetchall()
     return [{**r, "title": r["title"].replace("_", " ")} for r in rows if r["diff"] not in done]

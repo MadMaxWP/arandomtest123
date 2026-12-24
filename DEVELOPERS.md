@@ -147,7 +147,7 @@ These pages have to exist:
 
 The bot creates the pages in `leaderboard` and `adjustments`. It goes on for 14 days after the end, for late reviews. Set `active` to `False` after that. Past drives stay available in the tool.
 
-**Points**: a page with the tag in the edit summary is one point, a rejected one is taken off again, and a review is half a point. Only users linked in a list on the participants page count.
+**Points**: a page with the tag in the edit summary is one point, a rejected one is taken off again, and a review is half a point. Only users on the participants page count. That can be a normal page with a list of users or a mass message list, with links to user or talk pages.
 
 ### Sending the awards
 

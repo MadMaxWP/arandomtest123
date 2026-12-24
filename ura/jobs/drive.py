@@ -71,7 +71,7 @@ def run():
     site = bot.enwiki()
     note = f"{adjustments(site, drive)} rejected"
     if drive["start"] < datetime.now(timezone.utc).date() <= drive["end"]:
-        editors = bot.pywikibot.Page(site, drive["participants"]).text.count("UTC")
+        editors = len(drives.participants(drive["participants"]))
         progress(site, drive["progress"], in_category(site), settings.drive["category_count"], editors)
         progress(site, drive["total_progress"], in_total(), settings.drive["total_count"], editors)
         note += ", progress updated"

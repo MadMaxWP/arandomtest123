@@ -1,6 +1,7 @@
 # Authored by ARandomName123 (https://en.wikipedia.org/wiki/User:ARandomName123)
 # and Max (https://meta.wikimedia.org/wiki/User:Max)
 # SPDX-License-Identifier: GPL-3.0-or-later
+import json
 import re
 import threading
 import time
@@ -58,15 +59,31 @@ def state(drive):
     return "upcoming" if today < drive["start"] else "running" if today <= drive["end"] else "ended"
 
 
-def participants(html):
-    # every user linked in a list on the participants page
-    users = []
-    for link in BeautifulSoup(html, "html.parser").select("li a[href]"):
-        found = re.search(r"(?:/wiki/|[?&]title=)User(?::|%3A)([^&?#]+)", link["href"])
-        user = clean(unquote(found[1]).split("/")[0]) if found else None
-        if user and user not in users:
-            users.append(user)
-    return users
+def names(titles):
+    # "User:Name", "User talk:Name" and subpages all mean the same user
+    found = []
+    for title in titles:
+        match = re.match(r"\s*:?user(?: talk)?\s*:([^/#]+)", title.replace("_", " "), re.IGNORECASE)
+        user = clean(match[1]) if match else None
+        if user and user not in found:
+            found.append(user)
+    return found
+
+
+def participants(title):
+    # a mass message list, or a page with users in a list or in {{#target:}}
+    text = wiki.enwiki(title)
+    try:
+        targets = json.loads(text)["targets"]
+    except (ValueError, KeyError, TypeError):
+        titles = re.findall(r"\{\{\s*#target\s*:([^|}]+)", text, re.IGNORECASE)
+        for link in BeautifulSoup(wiki.enwiki(title, "render"), "html.parser").select("li a[href]"):
+            match = re.search(r"(?:/wiki/|[?&]title=)([^&?#]+)", link["href"])
+            if match:
+                titles.append(unquote(match[1]))
+        return names(titles)
+    # lists can have pages of other wikis too
+    return names(t["title"] for t in targets if t.get("site", "en.wikipedia.org") == "en.wikipedia.org")
 
 
 def rejected(text):
@@ -107,7 +124,7 @@ def reviews(text):
 
 
 def count(drive, jobs=False):
-    users = participants(wiki.enwiki(drive["participants"], "render"))
+    users = participants(drive["participants"])
     text = wiki.enwiki(drive["reviews"])
     minus, plus, found = rejected(text), reviews(text), {}
     if users:
