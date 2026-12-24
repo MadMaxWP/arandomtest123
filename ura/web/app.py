@@ -5,6 +5,7 @@ import json
 import re
 import time
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode
 
 import pymysql
 import requests
@@ -49,10 +50,10 @@ def answer(template, data, code=200, /, wikitext=None, **more):
     if wikitext is not None and request.args.get("format") == "wikitext":
         return Response(wikitext, code, {"Access-Control-Allow-Origin": "*"}, mimetype="text/plain")
     if not wants_json():
-        args = {**(request.view_args or {}), **request.args.to_dict()}
-        links = [("JSON", url_for(request.endpoint, **{**args, "format": "json"}))]
+        args = request.args.to_dict()
+        links = [("JSON", f"{request.path}?{urlencode({**args, 'format': 'json'})}")]
         if wikitext is not None:
-            links.append(("Wikitext", url_for(request.endpoint, **{**args, "format": "wikitext"})))
+            links.append(("Wikitext", f"{request.path}?{urlencode({**args, 'format': 'wikitext'})}"))
         return render_template(template, links=links, **more), code
     resp = jsonify(data)
     resp.headers["Access-Control-Allow-Origin"] = "*"
@@ -95,6 +96,11 @@ def not_found(e):
     return problem(404, "Not found", "There is no such page.")
 
 
+@app.errorhandler(500)
+def broken(e):
+    return problem(500, "Something went wrong", "This page has a problem. Please report it with the link at the bottom.")
+
+
 @app.route("/healthz")
 def healthz():
     return "ok", 200, {"Content-Type": "text/plain", "Cache-Control": "no-store"}
@@ -110,7 +116,7 @@ def review_page():
     if request.method == "POST":
         return redirect(url_for("review_page", user=request.form.get("text", "")))
     choices = review.drives()
-    drive = next((d for d in choices if d["tag"] == request.args.get("drive")), choices[0])
+    drive = next((d for d in choices if d["tag"] == request.args.get("drive", "").upper()), choices[0])
     page = {"drives": choices, "drive": drive, "user": review.clean(request.args.get("user", "")), "rows": None}
     data = {"drive": drive["tag"], "user": page["user"], "edits": []}
     if "user" not in request.args and not wants_json():
@@ -248,7 +254,12 @@ def status():
         cur.execute("SELECT job, started, finished, ok, note FROM job_runs WHERE id IN (SELECT MAX(id) FROM job_runs GROUP BY job)")
         runs = {row["job"]: row for row in cur.fetchall()}
         seen = db.get_state(cur, "last_seen")
-    late = not seen or datetime.now(timezone.utc).replace(tzinfo=None) - datetime.fromisoformat(seen) > timedelta(minutes=15)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    late = not seen or now - datetime.fromisoformat(seen) > timedelta(minutes=15)
+    for r in runs.values():
+        # no job may take longer than 10 hours, so this one was killed
+        if r["ok"] is None and now - r["started"] > timedelta(hours=10):
+            r.update(ok=0, note="stopped before it was done")
     data = {"tracker": {"updated": iso(seen), "late": late}, "jobs": []}
     for job, how in schedule.items():
         r = runs.get(job) or {}
@@ -262,16 +273,19 @@ def leaderboard():
     # a month like DEC26 or a year like 2026
     all_months, years = results.periods()
     chosen = request.args.get("period", "").strip()
+    current = datetime.now(timezone.utc).strftime("%Y%m")
     page = {"months": all_months, "years": years}
     if chosen in years:
         users = results.year_users(chosen)
         columns = [months.label(f"{chosen}{m:02d}") for m in range(1, 13)]
-        return answer("leaderboard.html", {"year": chosen, "users": users}, **page, year=chosen, columns=columns, users=users)
+        wiki_page = "URAyearly" if chosen == current[:4] else f"URAleaderboard/{chosen}"
+        return answer("leaderboard.html", {"year": chosen, "users": users}, **page, year=chosen, columns=columns, users=users, wiki_page=wiki_page)
     month = months.from_label(chosen)
     if month not in all_months:
-        month = all_months[0] if all_months else datetime.now(timezone.utc).strftime("%Y%m")
+        month = all_months[0] if all_months else current
     users = results.month_users(month)
-    return answer("leaderboard.html", {"month": months.label(month), "users": users}, **page, month=month, users=users)
+    wiki_page = "URAleaderboard" if month == current else f"URAleaderboard/{months.label(month)}"
+    return answer("leaderboard.html", {"month": months.label(month), "users": users}, **page, month=month, users=users, wiki_page=wiki_page)
 
 
 @app.route("/lists")

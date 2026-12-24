@@ -57,7 +57,7 @@ def list_pages(number):
 
 
 def statistics(name):
-    data = json.loads(wiki.read("commons.wikimedia.org", commons[name]))
+    data = json.loads(wiki.read("commons.wikimedia.org", commons[name]) or '{"data": []}')
     fields = data.get("schema", {}).get("fields", [])
     return {
         "page": commons[name],

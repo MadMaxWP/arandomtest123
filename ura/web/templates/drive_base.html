@@ -30,7 +30,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 {% elif state == "upcoming" %}
 <div class="alert alert-info">This drive starts on {{ drive.start }}.</div>
 {% else %}
-<p>{{ "Running until" if state == "running" else "Ended on" }} {{ drive.end }}. <a href="https://en.wikipedia.org/wiki/Wikipedia:{{ drive.page|replace(' ', '_')|urlencode }}">Drive page</a> &middot; <a href="https://en.wikipedia.org/wiki/{{ drive.participants|replace(' ', '_')|urlencode }}">Participants</a> &middot; <a href="https://en.wikipedia.org/wiki/{{ drive.reviews|replace(' ', '_')|urlencode }}">Reviews</a></p>
+<p>{{ "This drive is running." if state == "running" else "This drive has ended." }} <a href="https://en.wikipedia.org/wiki/Wikipedia:{{ drive.page|replace(' ', '_')|urlencode }}">Drive page</a> &middot; <a href="https://en.wikipedia.org/wiki/{{ drive.participants|replace(' ', '_')|urlencode }}">Participants</a> &middot; <a href="https://en.wikipedia.org/wiki/{{ drive.reviews|replace(' ', '_')|urlencode }}">Reviews</a></p>
 {% block content %}{% endblock %}
 {% endif %}
 {% endblock %}

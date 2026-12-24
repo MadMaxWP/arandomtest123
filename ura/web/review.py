@@ -29,14 +29,14 @@ ORDER BY MIN(rev_timestamp)
 
 
 def clean(name):
-    return all_drives.clean(re.sub(r"^\s*user\s*:", "", name, flags=re.IGNORECASE))
+    return all_drives.clean(re.sub(r"^\s*user(?:[ _]talk)?\s*:", "", name, flags=re.IGNORECASE))
 
 
 def drives():
     # every drive with a review page on the wiki, newest first. looked up once an hour
     if kept["until"] > time.monotonic():
         return kept["drives"]
-    start, found = f"{settings.project}/Backlog drives/".replace(" ", "_"), {settings.drive["tag"]}
+    start, found = f"{settings.project}/Backlog drives/".replace(" ", "_"), {settings.drive["tag"].upper()}
     try:
         with db.enwiki() as cur:
             cur.execute(
@@ -46,7 +46,7 @@ def drives():
             names = [row["title"][len(start):-len("/Reviews")].replace("_", " ") for row in cur.fetchall()]
     except pymysql.Error as e:
         print(f"no list of drives: {e!r}", flush=True)
-        return [months.drive(settings.drive["tag"])]
+        return kept["drives"] or [months.drive(settings.drive["tag"])]
     for name in names:
         try:
             found.add(months.label(datetime.strptime(name, "%B %Y").strftime("%Y%m")))
@@ -54,7 +54,8 @@ def drives():
             continue
     today = datetime.now(timezone.utc).date()
     started = [d for d in map(months.drive, found) if d["start"] <= today]
-    kept.update(drives=sorted(started, key=lambda d: d["start"], reverse=True), until=time.monotonic() + 3600)
+    started.sort(key=lambda d: d["start"], reverse=True)
+    kept.update(drives=started or [months.drive(settings.drive["tag"])], until=time.monotonic() + 3600)
     return kept["drives"]
 
 

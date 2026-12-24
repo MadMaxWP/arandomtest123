@@ -5,9 +5,9 @@ import re
 
 from ura import settings
 
-# commit for the footer, the build keeps .git in the image
 
 def from_git():
+    # commit for the footer, the build keeps .git in the image
     git = os.path.join(settings.root, ".git")
     try:
         with open(os.path.join(git, "HEAD"), encoding="utf-8") as f:
