@@ -10,8 +10,29 @@ https://arandomtest123.toolforge.org
 | --- | --- |
 | Review | backlog drive edits that still need a review |
 | Tracker | pages added to and removed from the unreferenced categories, live |
+| Leaderboard | pages taken out of the categories, by user, for a month or a year |
+| Lists | articles without references that the bot found |
+| Statistics | daily numbers for unreferenced articles and notability |
+| Drive progress | daily numbers and rejected edits of a backlog drive |
 | Archive | the tracker for past months |
 | Status | last run of the tracker and each bot job |
+
+## JSON
+
+Add `format=json` to any page, or use its JSON button. Filters work the same way.
+
+| URL | Returns |
+| --- | --- |
+| `/leaderboard?period=DEC26&format=json` | leaderboard of a month, or of a year with `period=2026` |
+| `/lists?format=json`, `/lists/4?format=json` | size of all lists, articles on one list |
+| `/statistics?format=json` | all daily numbers |
+| `/drive?drive=NOV26&format=json` | progress and rejected edits of a drive |
+| `/tracker?user=&show=removed&page=1&format=json` | current month, 100 entries a page |
+| `/archive?format=json`, `/archive/DEC26?format=json` | totals of all months, entries of one month |
+| `/review?drive=NOV26&user=&format=json` | edits that still need a review |
+| `/status?format=json` | last run of the tracker and each bot job |
+
+Times are UTC. Errors return `{"error": "..."}` with a 4xx or 5xx status.
 
 ## Bot
 

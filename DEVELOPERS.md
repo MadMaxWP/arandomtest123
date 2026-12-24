@@ -107,7 +107,7 @@ Register it in:
 1. `load()` in `ura/jobs/__main__.py`
 2. `Procfile`: `listsizes: python -m ura.jobs listsizes`
 3. `toolforge.yaml`, as a copy of the `statupdate` component with its own `command` and `schedule`
-4. `schedule` in `ura/web/app.py`, for the status page
+4. `schedule` in `ura/web/app.py` and the links in `status.html`, for the status page
 
 Use `bot.save()` and `bot.move()` for edits, they respect `DRY_RUN`. Test with `DRY_RUN=1 python -m ura.jobs listsizes`.
 
