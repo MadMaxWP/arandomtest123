@@ -29,11 +29,20 @@ def before(month):
 
 
 def drive(tag):
-    # NOV26 is all you need to know the dates and the pages of a drive
+    # NOV26 is all you need to know the dates and the pages of a drive. settings.py can change them for the current one
     month = from_label(tag)
     year, number = int(month[:4]), int(month[4:])
-    return {
-        "tag": label(month), "name": title(month), "page": f"{settings.project}/Backlog drives/{title(month)}",
+    tag, name = label(month), title(month)
+    own = {k: v for k, v in settings.drive.items() if v} if tag == settings.drive["tag"].upper() else {}
+    page = own.get("page", f"{settings.project}/Backlog drives/{name}")
+    found = {
+        "tag": tag, "name": name, "page": page,
         # the first day of the next month still counts, for people in other time zones
         "start": date(year, number, 1), "end": date(year + number // 12, number % 12 + 1, 1),
+        "participants": f"Wikipedia:{page}/Participants", "reviews": f"Wikipedia:{page}/Reviews",
+        "leaderboard": f"User:{settings.bot}/{tag}/leaderboard", "adjustments": f"User:{settings.bot}/{name[:3]}{tag[3:]}DriveAdjustments",
+        "progress": f"User:{settings.bot}/{tag}/progress", "total_progress": f"User:{settings.bot}/{tag}/totalprogress",
     }
+    for key in found.keys() & own.keys() - {"tag"}:
+        found[key] = date.fromisoformat(own[key]) if key in ("start", "end") else own[key]
+    return found
