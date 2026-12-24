@@ -20,10 +20,16 @@ categories = ("All articles lacking sources", "All unreferenced BLPs")
 # with this set the bot only prints what it would save
 dry_run = os.environ.get("DRY_RUN") == "1"
 
-# change these three for every backlog drive, the rest comes from the month
 project = "WikiProject Unreferenced articles"
+
+# only for the drive job, which updates the progress tables on the wiki.
+# the review page finds its drives on its own
 drive = {
+    # month and year of the drive. the dates and page names come from this
     "tag": "NOV26",
+    # both are the numbers at the start of the drive, to work out how much was done since
+    # total on Category:Articles lacking sources
     "category_count": 31495,
+    # all numbers in the last row of Data:URAstats Data.tab on commons, added up
     "total_count": 36283,
 }
