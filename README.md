@@ -34,3 +34,5 @@ See [DEVELOPERS.md](DEVELOPERS.md) for setup, configuration, deployment and main
 GPL-3.0-or-later, see [LICENSE](LICENSE).
 
 Brought to you by [ARandomName123](https://en.wikipedia.org/wiki/User:ARandomName123) and [Max](https://meta.wikimedia.org/wiki/User:Max), with some SQL and PetScan queries from [SunloungerFrog](https://en.wikipedia.org/wiki/User:SunloungerFrog).
+
+The logo is [Question book magnify2.svg](https://commons.wikimedia.org/wiki/File:Question_book_magnify2.svg) by [Equazcion](https://en.wikipedia.org/wiki/User:Equazcion), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
