@@ -144,13 +144,23 @@ def count(drive, jobs=False):
 
 
 def board(drive, jobs=False):
-    # counting takes a while, so only one at a time and at most every 10 minutes
-    with locks[drive["tag"]]:
-        until, found = kept.get(drive["tag"], (0, None))
+    # counting takes a while, so only one at a time and at most every 10 minutes. others get the last one meanwhile
+    tag = drive["tag"]
+    until, found = kept.get(tag, (0, None))
+    if until > time.monotonic():
+        return found
+    if not locks[tag].acquire(timeout=0 if found else 30):
+        if found:
+            return found
+        raise db.Busy("the drive is still being counted")
+    try:
+        until, found = kept.get(tag, (0, None))
         if until < time.monotonic():
             found = {"updated": datetime.now(timezone.utc), "users": count(drive, jobs)}
-            kept[drive["tag"]] = (time.monotonic() + 600, found)
+            kept[tag] = (time.monotonic() + 600, found)
         return found
+    finally:
+        locks[tag].release()
 
 
 def sums(rows):
