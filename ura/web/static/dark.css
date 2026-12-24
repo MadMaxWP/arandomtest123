@@ -1,0 +1,48 @@
+/*
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+*/
+/* bootstrap 3 has no dark mode, so this goes over it */
+[data-theme=dark] { color-scheme: dark; }
+[data-theme=dark] body { color: #ddd; background: #16181b; }
+[data-theme=dark] a { color: #7ab8f5; }
+[data-theme=dark] a:hover, [data-theme=dark] a:focus { color: #a9d1f9; }
+[data-theme=dark] .text-muted { color: #a3a9b0; }
+[data-theme=dark] footer { border-color: #3a3f45; }
+
+[data-theme=dark] .navbar-default { background: #202327; border-color: #3a3f45; box-shadow: none; }
+[data-theme=dark] .navbar-default .navbar-brand, [data-theme=dark] .navbar-default .navbar-nav > li > a { color: #c5cad0; text-shadow: none; }
+[data-theme=dark] .navbar-default .navbar-brand:hover, [data-theme=dark] .navbar-default .navbar-nav > li > a:hover, [data-theme=dark] .navbar-default .navbar-nav > .active > a { color: #fff; }
+[data-theme=dark] .navbar-default .navbar-nav > .active > a { background: #30353a; box-shadow: none; }
+[data-theme=dark] .navbar-default .navbar-toggle { border-color: #4a5057; }
+[data-theme=dark] .navbar-default .navbar-toggle:hover, [data-theme=dark] .navbar-default .navbar-toggle:focus { background: #30353a; }
+[data-theme=dark] .navbar-default .icon-bar { background: #c5cad0; }
+[data-theme=dark] .navbar-default .navbar-collapse { border-color: #3a3f45; }
+
+[data-theme=dark] .panel, [data-theme=dark] .list-group-item { background: #202327; border-color: #3a3f45; }
+[data-theme=dark] .panel-default > .panel-heading { color: #ddd; background: #2a2e33; border-color: #3a3f45; }
+[data-theme=dark] a.list-group-item { color: #c5cad0; }
+[data-theme=dark] a.list-group-item .list-group-item-heading { color: #fff; }
+[data-theme=dark] a.list-group-item:hover, [data-theme=dark] a.list-group-item:focus { color: #ddd; background: #2a2e33; }
+[data-theme=dark] .table > thead > tr > th, [data-theme=dark] .table > tbody > tr > td { border-color: #3a3f45; }
+[data-theme=dark] .table-hover > tbody > tr:hover { background: #2a2e33; }
+
+[data-theme=dark] .form-control { color: #ddd; background: #16181b; border-color: #4a5057; }
+[data-theme=dark] .form-control::placeholder { color: #969da5; }
+[data-theme=dark] .btn-default, [data-theme=dark] .pager li > a { color: #ddd; text-shadow: none; background: #30353a; border-color: #4a5057; }
+[data-theme=dark] .btn-default:hover, [data-theme=dark] .btn-default:focus, [data-theme=dark] .pager li > a:hover { color: #fff; background: #3c4248; }
+[data-theme=dark] .pager .disabled > a, [data-theme=dark] .pager .disabled > a:hover { color: #8b9299; background: #202327; }
+
+[data-theme=dark] .alert { text-shadow: none; box-shadow: none; }
+[data-theme=dark] .alert .alert-link { color: inherit; text-decoration: underline; }
+[data-theme=dark] .alert-success { color: #a9dfb0; background: #1c3323; border-color: #2f5a3b; }
+[data-theme=dark] .alert-warning { color: #f0d58c; background: #392f17; border-color: #63522a; }
+[data-theme=dark] .alert-danger { color: #f3b1ae; background: #3d1f1f; border-color: #6b3534; }
+[data-theme=dark] .alert-info { color: #a5d3ee; background: #1a3040; border-color: #2e536c; }
+
+[data-theme=dark] .label-success { background: #2c7a3f; }
+[data-theme=dark] .label-danger { background: #b3403b; }
+[data-theme=dark] .label-warning { background: #8a5a12; }
+[data-theme=dark] .label-default { background: #5c636b; }
+[data-theme=dark] .btn-primary { background: #2b6ca3; border-color: #3a80bb; }
+[data-theme=dark] .btn-primary:hover, [data-theme=dark] .btn-primary:focus { background: #245b8a; }
