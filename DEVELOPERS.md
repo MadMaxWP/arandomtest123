@@ -8,6 +8,7 @@
 | `ura/tracker.py` | reads the event stream and saves category changes to ToolsDB |
 | `ura/jobs` | bot jobs, started with `python -m ura.jobs <name>` |
 | `ura/bot.py`, `ura/db.py`, `ura/settings.py` | bot login, connection pools, settings |
+| `ura/drives.py` | points, leaderboard and awards of backlog drives |
 | `sql/schema.sql` | database tables |
 | `scripts/migrate.py` | one-time import of the old files |
 | `toolforge.yaml`, `Procfile` | Toolforge components and their commands |
@@ -128,20 +129,60 @@ New tables go in `sql/schema.sql` and are created by hand with `sql tools`.
 
 ## Backlog drives
 
-Before a drive, update `drive` in `ura/settings.py`:
+Everything about a drive is in `drive` in `ura/settings.py`. A change is live after a push.
 
 | Setting | Value |
 | --- | --- |
+| `active` | `True` during a drive. With `False` the bot doesn't run and the tool says that no drive is running |
+| `bot` | `False` stops only the bot, the leaderboard in the tool keeps counting |
 | `tag` | month and year, for example `NOV26` |
 | `category_count` | total on [Category:Articles lacking sources](https://en.wikipedia.org/wiki/Category:Articles_lacking_sources) at the start |
 | `total_count` | sum of the last row of [URAstats Data](https://commons.wikimedia.org/wiki/Data:URAstats_Data.tab) at the start |
+| `start`, `end`, `page`, `participants`, `reviews`, `leaderboard`, `adjustments`, `progress`, `total_progress` | dates and pages, only if they differ from the usual ones |
 
 These pages have to exist:
 
-* `Wikipedia:WikiProject Unreferenced articles/Backlog drives/November 2026/Participants` and `/Reviews`
-* `User:ARandomBot321/NOV26/progress` and `/totalprogress`, each with a table that ends in `|}`
+* the pages in `participants` and `reviews`
+* the pages in `progress` and `total_progress`, each with a table that ends in `|}`
 
-The review page lists every drive with a `/Reviews` page, within an hour of its creation.
+The bot creates the pages in `leaderboard` and `adjustments`. It goes on for 14 days after the end, for late reviews. Set `active` to `False` after that. Past drives stay available in the tool.
+
+**Points**: a page with the tag in the edit summary is one point, a rejected one is taken off again, and a review is half a point. Only users linked in a list on the participants page count.
+
+### Sending the awards
+
+`/drive/awards?drive=NOV26` has the barnstars of a drive, `&format=json` has them for scripts. This one sends them from your own account with [Pywikibot](https://www.mediawiki.org/wiki/Manual:Pywikibot). With `send = False` it only shows who would get one. Users who already have the message are skipped, so it can be started again.
+
+```python
+import pywikibot
+import requests
+
+drive = "NOV26"
+send = False
+
+site = pywikibot.Site("en", "wikipedia")
+url = f"https://arandomtest123.toolforge.org/drive/awards?drive={drive}&format=json"
+data = requests.get(url, headers={"User-Agent": "URA awards script"}, timeout=300).json()
+if data.get("drive") != drive or data["state"] != "ended":
+    raise SystemExit(f"no finished drive {drive}: {data.get('error') or data['state']}")
+
+heading = f"== {data['title']} =="
+for award in data["awards"]:
+    user = pywikibot.User(site, award["user"])
+    try:
+        talk = user.getUserTalkPage()
+        if talk.isRedirectPage():
+            talk = talk.getRedirectTarget()
+        if not user.isRegistered() or heading in talk.text:
+            print("skipped", award["user"])
+            continue
+        print(award["rank"], award["user"], award["total"], ", ".join(award["images"]))
+        if send:
+            talk.text = f"{talk.text.rstrip()}\n\n{heading}\n{award['text']}".strip()
+            talk.save(summary=data["title"], minor=False)
+    except pywikibot.exceptions.Error as e:
+        print("failed", award["user"], e)
+```
 
 ## Troubleshooting
 
@@ -149,6 +190,6 @@ The review page lists every drive with a `/Reviews` page, within an hour of its 
 | --- | --- |
 | job failed | check `toolforge jobs logs <name>`, then restart it |
 | login error in the log | create a new bot password |
-| job is ok but the bot doesn't edit | delete the envvar `DRY_RUN` |
+| job is ok but the bot doesn't edit | delete the envvar `DRY_RUN`, and check `active` and `bot` for a drive |
 | tracker is behind | restart `tracker`, it continues where it stopped |
 | deployment fails with 403 | update the secret `TOOLS_DEPLOY_TOKEN` |
