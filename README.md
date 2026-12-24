@@ -1,32 +1,48 @@
 # arandomtest123
 
-Tools and bot jobs for [WikiProject Unreferenced articles](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Unreferenced_articles).
+A website and a bot for [WikiProject Unreferenced articles](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Unreferenced_articles) on the English Wikipedia.
 
-https://arandomtest123.toolforge.org
+Website: https://arandomtest123.toolforge.org
 
-## Files
+## What it does
 
-* `ura/web`: the website
-* `ura/jobs`: the bot jobs, started with `python -m ura.jobs <name>`
-* `ura/tracker.py`: follows the two categories in the event stream
-* `ura/settings.py`, `ura/db.py`, `ura/bot.py`: hosts and drive settings, ToolsDB, bot login
-* `sql/schema.sql`: the tables
-* `scripts/migrate.py`: copied the old files to ToolsDB
+**The website**
 
-## Working on it
+| Page | What it shows |
+| --- | --- |
+| Review | edits from a backlog drive that nobody has reviewed yet |
+| Tracker | pages added to and removed from the unreferenced categories, live |
+| Archive | the tracker for past months |
+| Status | when each part ran last, and if it worked |
 
-[docs/developers.md](docs/developers.md) has how to run it, how to add a job or a page, and what to change for a new backlog drive.
+**The bot**, [ARandomBot321](https://en.wikipedia.org/wiki/User:ARandomBot321)
 
-## Envvars
+| Job | What it does | When (UTC) |
+| --- | --- | --- |
+| `leaderboard` | updates the [monthly](https://en.wikipedia.org/wiki/User:ARandomBot321/URAleaderboard) and [yearly](https://en.wikipedia.org/wiki/User:ARandomBot321/URAyearly) leaderboard | every hour, at :28 |
+| `unrefupdate` | updates the lists `User:ARandomName123/unref1` to `unref8` | 21:00 |
+| `statupdate` | adds the numbers of the day to [URAstats Data](https://commons.wikimedia.org/wiki/Data:URAstats_Data.tab) on Commons | 00:00 |
+| `wpnstatupdate` | the same for [Notability statistics](https://commons.wikimedia.org/wiki/Data:Notability_statistics_data.tab) | 00:53 |
+| `drive` | updates the progress and adjustments pages, only during a backlog drive | 01:30 |
 
-* `BOT_PASSWORD`: password of ARandomBot321
-* `BOT_PASSWORD_NAME`: the part after the @, if it is a bot password
-* `DRY_RUN`: with `1` the bot only prints what it would save
+**The tracker** runs all the time. It watches Wikipedia's live feed and writes every change to the database. The website and the leaderboard read from there. Nobody has to have the website open for any of this.
 
-## Deploy
+## Maintainers and developers
 
-Every push to `main` is deployed. The repo needs the secret `TOOLS_DEPLOY_TOKEN`, from `toolforge components deploy-token create`.
+[DEVELOPERS.md](DEVELOPERS.md) has the commands, the bot password and settings, what to do for a backlog drive, and how to change the code.
+
+## Folders
+
+| Folder | What is in it |
+| --- | --- |
+| `ura/web` | the website |
+| `ura/jobs` | the bot jobs |
+| `ura` | the tracker, settings, database and bot login |
+| `sql` | the database tables |
+| `scripts` | the one-time move of the old files to the database |
 
 ## License
 
-GPL-3.0-or-later. Brought to you by [ARandomName123](https://en.wikipedia.org/wiki/User:ARandomName123) and [Max](https://meta.wikimedia.org/wiki/User:Max), with SQL and PetScan queries from [SunloungerFrog](https://en.wikipedia.org/wiki/User:SunloungerFrog).
+GPL-3.0-or-later, see [LICENSE](LICENSE).
+
+Brought to you by [ARandomName123](https://en.wikipedia.org/wiki/User:ARandomName123) and [Max](https://meta.wikimedia.org/wiki/User:Max), with some SQL and PetScan queries from [SunloungerFrog](https://en.wikipedia.org/wiki/User:SunloungerFrog).
