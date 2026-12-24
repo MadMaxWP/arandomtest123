@@ -25,12 +25,13 @@ system.addEventListener('change', setTheme);
 <style>
 body { display: flex; flex-direction: column; min-height: 100vh; }
 main { flex-grow: 1; padding-bottom: 20px; }
-h1 { margin: 0 0 10px; font-size: 28px; }
+h1 { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin: 0 0 10px; font-size: 28px; }
 h1 + p { margin-bottom: 15px; }
 .navbar { margin-bottom: 20px; }
 .navbar-brand { display: flex; align-items: center; gap: 8px; }
 .navbar-brand img { width: auto; height: 26px; }
 #theme { float: right; padding: 7px; }
+@media (min-width: 768px) and (max-width: 991px) { .navbar-nav > li > a { padding-right: 9px; padding-left: 9px; } }
 @media (max-width: 767px) { .navbar-toggle { float: left; margin-right: 0; margin-left: 15px; } }
 #theme svg { display: block; }
 [data-theme=dark] .moon, [data-theme=light] .sun { display: none; }
@@ -44,6 +45,9 @@ time { white-space: nowrap; }
 .line { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .line .btn { flex-shrink: 0; padding: 0; line-height: 20px; }
 .line svg { display: block; margin: 3px 0; }
+.rank { width: 1%; }
+.edits { width: 45%; }
+summary { display: list-item; cursor: pointer; }
 .break { overflow-wrap: anywhere; }
 footer { padding: 15px 0; border-top: 1px solid #ddd; }
 .spinner { display: inline-block; width: 14px; height: 14px; margin-right: 4px; border: 2px solid; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; animation: turn .8s linear infinite; }
@@ -66,7 +70,7 @@ footer { padding: 15px 0; border-top: 1px solid #ddd; }
     </div>
     <div class="collapse navbar-collapse" id="menu">
       <ul class="nav navbar-nav">
-        {% for page, name, others in [("review_page", "Review", []), ("tracker", "Tracker", []), ("archive", "Archive", ["archived"]), ("status", "Status", [])] %}
+        {% for page, name, others in [("review_page", "Review", []), ("tracker", "Tracker", []), ("leaderboard", "Leaderboard", []), ("lists", "Lists", ["one_list"]), ("statistics", "Statistics", []), ("archive", "Archive", ["archived"]), ("status", "Status", [])] %}
         <li{% if request.endpoint == page or request.endpoint in others %} class="active"{% endif %}><a href="{{ url_for(page) }}">{{ name }}</a></li>
         {% endfor %}
       </ul>
@@ -75,7 +79,7 @@ footer { padding: 15px 0; border-top: 1px solid #ddd; }
 </nav>
 <main>
 <div class="container">
-<h1>{% block heading %}URA tools{% endblock %}</h1>
+<h1>{% block heading %}URA tools{% endblock %}{% if json_link %} <a class="btn btn-default btn-xs" href="{{ json_link }}">JSON</a>{% endif %}</h1>
 {% block main %}{% endblock %}
 </div>
 </main>

@@ -1,0 +1,38 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% extends "base.html" %}
+{% block heading %}Leaderboard{% endblock %}
+{% block main %}
+<p>Pages taken out of the unreferenced categories, by user. The same table is on <a href="https://en.wikipedia.org/wiki/User:{{ bot }}/{{ 'URAyearly' if year else 'URAleaderboard' }}">Wikipedia</a>.</p>
+<div class="panel panel-default">
+  <div class="panel-body">
+    <form>
+      <div class="form-group">
+        <label for="period">Month or year</label>
+        <select class="form-control" id="period" name="period">
+          <optgroup label="Years">{% for y in years %}<option{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}</optgroup>
+          <optgroup label="Months">{% for m in months %}<option value="{{ label(m) }}"{% if m == month %} selected{% endif %}>{{ month_title(m) }}</option>{% endfor %}</optgroup>
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit">Show</button>
+    </form>
+  </div>
+</div>
+<div class="panel panel-default">
+  <div class="panel-heading"><strong>{{ "{:,}".format(users|sum(attribute="edits")) }} edits by {{ "{:,}".format(users|length) }} users in {{ year or month_title(month) }}</strong>{% if year %}<span class="small">5 or more in some month</span>{% endif %}</div>
+  <div{% if year %} class="table-responsive"{% endif %}>
+  <table class="table table-hover">
+    <thead><tr><th scope="col" class="rank text-right">Rank</th><th scope="col">User</th><th scope="col" class="{{ "text-right" if year else "edits" }}">Edits</th>{% if year %}{% for c in columns %}<th scope="col" class="text-right">{{ c[:3]|capitalize }}</th>{% endfor %}{% endif %}</tr></thead>
+    <tbody>
+    {% for u in users %}
+    <tr><td class="text-right">{{ u.rank }}</td><td{% if not year %} class="break"{% endif %}><a href="https://en.wikipedia.org/wiki/User:{{ u.user|replace(' ', '_')|urlencode }}">{{ u.user }}</a></td>
+    {%- if year %}<td class="text-right">{{ "{:,}".format(u.edits) }}</td>{% for c in columns %}<td class="text-right">{{ u.months.get(c, "-") }}</td>{% endfor %}
+    {%- else %}<td><details><summary>{{ "{:,}".format(u.edits) }}</summary>{% for d in u.diffs %}<a href="https://en.wikipedia.org/wiki/Special:Diff/{{ d }}">{{ d }}</a> {% endfor %}</details></td>{% endif %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

@@ -8,13 +8,14 @@ from datetime import datetime, timedelta, timezone
 
 import pymysql
 import requests
-from flask import Flask, Response, abort, redirect, render_template, request, stream_with_context, url_for
+from flask import Flask, Response, abort, jsonify, redirect, render_template, request, stream_with_context, url_for
 from markupsafe import Markup
 
 from ura import db, months, settings, version
-from ura.web import live, review
+from ura.web import live, results, review
 
 app = Flask(__name__)
+app.json.sort_keys = False
 per_page = 100
 schedule = {
     "leaderboard": "every hour", "statupdate": "every day", "wpnstatupdate": "every day", "unrefupdate": "every day", "drive": "every day, only does something during a drive",
@@ -25,7 +26,7 @@ kept = {}
 @app.context_processor
 def common():
     return {
-        "cdn": settings.cdn, "repo": settings.repo, "commit": version.commit(), "owner": settings.owner,
+        "cdn": settings.cdn, "repo": settings.repo, "commit": version.commit(), "owner": settings.owner, "bot": settings.bot,
         "label": months.label, "month_title": months.title,
     }
 
@@ -38,6 +39,32 @@ def when(value):
     return Markup('<time datetime="{0}T{1}Z" title="{0} {1} UTC">{0} {2}</time>').format(value.date(), f"{value:%H:%M:%S}", f"{value:%H:%M}")
 
 
+def wants_json():
+    return request.args.get("format") == "json"
+
+
+def answer(template, data, code=200, /, **more):
+    # every page is also there as json, with ?format=json
+    if not wants_json():
+        args = {**(request.view_args or {}), **request.args.to_dict(), "format": "json"}
+        return render_template(template, json_link=url_for(request.endpoint, **args), **more), code
+    resp = jsonify(data)
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp, code
+
+
+def problem(code, title, text):
+    if wants_json():
+        return jsonify(error=text), code, {"Access-Control-Allow-Origin": "*"}
+    return render_template("error.html", title=title, text=text), code
+
+
+def iso(value):
+    if value and not isinstance(value, datetime):
+        value = datetime.strptime(re.sub(r"\D", "", value), "%Y%m%d%H%M%S")
+    return f"{value:%Y-%m-%dT%H:%M:%SZ}" if value else None
+
+
 @app.after_request
 def headers(resp):
     resp.headers["X-Content-Type-Options"] = "nosniff"
@@ -48,12 +75,18 @@ def headers(resp):
 @app.errorhandler(pymysql.Error)
 def database_error(e):
     app.logger.error("database: %r", e)
-    return render_template("error.html", title="Try again", text="The database is not answering right now. Please try again in a minute."), 503
+    return problem(503, "Try again", "The database is not answering right now. Please try again in a minute.")
+
+
+@app.errorhandler(requests.RequestException)
+def wiki_error(e):
+    app.logger.error("wiki: %r", e)
+    return problem(503, "Try again", "Wikipedia did not answer. Please try again in a minute.")
 
 
 @app.errorhandler(404)
 def not_found(e):
-    return render_template("error.html", title="Not found", text="There is no such page."), 404
+    return problem(404, "Not found", "There is no such page.")
 
 
 @app.route("/healthz")
@@ -73,14 +106,15 @@ def review_page():
     drives = review.drives()
     drive = next((d for d in drives if d["tag"] == request.args.get("drive")), drives[0])
     page = {"drives": drives, "drive": drive, "user": review.clean(request.args.get("user", "")), "rows": None}
-    if "user" not in request.args:
-        return render_template("review.html", **page)
+    data = {"drive": drive["tag"], "user": page["user"], "edits": []}
+    if "user" not in request.args and not wants_json():
+        return answer("review.html", data, **page)
     try:
-        page["rows"] = review.waiting(page["user"], drive)
+        page["rows"] = data["edits"] = review.waiting(page["user"], drive)
     except (pymysql.Error, requests.RequestException) as e:
         app.logger.error("review: %r", e)
-        return render_template("review.html", **page, error=True), 503
-    return render_template("review.html", **page)
+        return answer("review.html", {"error": "Wikipedia did not answer. Please try again in a minute."}, 503, **page, error=True)
+    return answer("review.html", data, **page)
 
 
 def page_number():
@@ -119,10 +153,21 @@ def events(month, page):
     return {"rows": rows, "total": total, "page": page, "pages": pages, "seen": seen, "month": month, "last": last, "chosen": chosen, "filtered": {k: v for k, v in chosen.items() if v}}
 
 
+def tracker_page(found, live):
+    data = {
+        "month": months.label(found["month"]), "updated": iso(found["seen"]), "total": found["total"], "page": found["page"], "pages": found["pages"],
+        "entries": [{
+            "time": iso(r["timestamp"]), "action": "added" if r["action"] else "removed", "page": r["page_name"], "user": r["actor"],
+            "category": r["category"], "diff": r["diff"], "oldid": r["oldid"], "summary": r["comment"],
+        } for r in found["rows"]],
+    }
+    return answer("tracker.html", data, **found, live=live)
+
+
 @app.route("/tracker")
 def tracker():
     found = events(datetime.now(timezone.utc).strftime("%Y%m"), page_number())
-    return render_template("tracker.html", **found, live=True), 200, {"Cache-Control": "no-store"}
+    return *tracker_page(found, True), {"Cache-Control": "no-store"}
 
 
 @app.route("/live")
@@ -171,7 +216,8 @@ def archive():
         with db.read() as cur:
             cur.execute("SELECT LEFT(timestamp, 6) AS month, SUM(action = 1) AS added, SUM(action = 0) AS removed FROM category_events GROUP BY month ORDER BY month DESC")
             kept.update(rows=cur.fetchall(), until=time.monotonic() + 600)
-    return render_template("archive.html", rows=kept["rows"])
+    data = [{"month": months.label(r["month"]), "added": int(r["added"]), "removed": int(r["removed"])} for r in kept["rows"]]
+    return answer("archive.html", {"months": data}, rows=kept["rows"])
 
 
 @app.route("/archive/<name>")
@@ -182,7 +228,7 @@ def archived(name):
     found = events(month, page_number())
     if not found["total"] and not found["filtered"]:
         abort(404)
-    return render_template("tracker.html", **found, live=False)
+    return tracker_page(found, False)
 
 
 @app.route("/log")
@@ -197,7 +243,60 @@ def status():
         runs = {row["job"]: row for row in cur.fetchall()}
         seen = db.get_state(cur, "last_seen")
     late = not seen or datetime.now(timezone.utc).replace(tzinfo=None) - datetime.fromisoformat(seen) > timedelta(minutes=15)
-    return render_template("status.html", runs=runs, schedule=schedule, seen=seen, late=late)
+    data = {"tracker": {"updated": iso(seen), "late": late}, "jobs": []}
+    for job, how in schedule.items():
+        r = runs.get(job) or {}
+        ok = None if r.get("ok") is None else bool(r["ok"])
+        data["jobs"].append({"job": job, "runs": how, "started": iso(r.get("started")), "finished": iso(r.get("finished")), "ok": ok, "note": r.get("note")})
+    return answer("status.html", data, runs=runs, schedule=schedule, seen=seen, late=late)
+
+
+@app.route("/leaderboard")
+def leaderboard():
+    # a month like DEC26 or a year like 2026
+    all_months, years = results.periods()
+    chosen = request.args.get("period", "").strip()
+    page = {"months": all_months, "years": years}
+    if chosen in years:
+        users = results.year_users(chosen)
+        columns = [months.label(f"{chosen}{m:02d}") for m in range(1, 13)]
+        return answer("leaderboard.html", {"year": chosen, "users": users}, **page, year=chosen, columns=columns, users=users)
+    month = months.from_label(chosen)
+    if month not in all_months:
+        month = all_months[0] if all_months else datetime.now(timezone.utc).strftime("%Y%m")
+    users = results.month_users(month)
+    return answer("leaderboard.html", {"month": months.label(month), "users": users}, **page, month=month, users=users)
+
+
+@app.route("/lists")
+def lists():
+    sizes = results.list_sizes()
+    return answer("lists.html", {"lists": sizes}, sizes=sizes)
+
+
+@app.route("/lists/<int:number>")
+def one_list(number):
+    if not 1 <= number <= 8:
+        abort(404)
+    pages = results.list_pages(number)
+    return answer("list.html", {"list": number, "pages": pages}, number=number, pages=pages)
+
+
+@app.route("/statistics")
+def statistics():
+    data = {name: results.statistics(name) for name in results.commons}
+    return answer("statistics.html", data, tables=[("ura", "Unreferenced articles", data["ura"]), ("notability", "Notability", data["notability"])])
+
+
+@app.route("/drive")
+def drive():
+    drives = review.drives()
+    chosen = next((d for d in drives if d["tag"] == request.args.get("drive")), drives[0])
+    data = {
+        "drive": chosen["tag"], "progress": results.progress(chosen["tag"], "progress"),
+        "total_progress": results.progress(chosen["tag"], "totalprogress"), "adjustments": results.adjustments(chosen["tag"]),
+    }
+    return answer("drive.html", data, drives=drives, drive=chosen, data=data)
 
 
 if __name__ == "__main__":

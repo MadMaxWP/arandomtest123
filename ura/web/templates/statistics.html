@@ -1,0 +1,24 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% extends "base.html" %}
+{% block heading %}Statistics{% endblock %}
+{% block main %}
+<p>Daily numbers that the bot saves on Commons. The last 30 days are shown here, the JSON has all of them.</p>
+{% for id, name, table in tables %}
+<div class="panel panel-default" id="{{ id }}">
+  <div class="panel-heading"><strong>{{ name }}</strong><a class="small" href="https://commons.wikimedia.org/wiki/{{ table.page|replace(' ', '_') }}">On Commons</a></div>
+  <div class="table-responsive">
+  <table class="table table-hover">
+    <thead><tr>{% for c in table.columns %}<th scope="col"{% if not loop.first %} class="text-right"{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in table.rows[-30:]|reverse %}
+    <tr>{% for x in row %}<td{% if not loop.first %} class="text-right"{% endif %}>{{ "-" if x is none else "{:,}".format(x) if x is number else x }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

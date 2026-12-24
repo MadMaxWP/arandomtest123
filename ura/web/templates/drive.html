@@ -1,0 +1,47 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% extends "base.html" %}
+{% block heading %}Drive progress{% endblock %}
+{% block main %}
+<p>What the bot saved on Wikipedia during a backlog drive.</p>
+<div class="panel panel-default">
+  <div class="panel-body">
+    <form>
+      <div class="form-group">
+        <label for="drive">Drive</label>
+        <select class="form-control" id="drive" name="drive">
+          {% for d in drives %}<option value="{{ d.tag }}"{% if d.tag == drive.tag %} selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit">Show</button>
+    </form>
+  </div>
+</div>
+{% for name, page, rows in [("Articles in the category", "progress", data.progress), ("All unreferenced articles", "totalprogress", data.total_progress)] %}
+<div class="panel panel-default">
+  <div class="panel-heading"><strong>{{ name }}</strong><a class="small" href="https://en.wikipedia.org/wiki/User:{{ bot }}/{{ drive.tag }}/{{ page }}">On Wikipedia</a></div>
+  <table class="table table-hover">
+    <thead><tr><th scope="col">Date</th><th scope="col" class="text-right">Editors</th><th scope="col" class="text-right">Articles</th></tr></thead>
+    <tbody>
+    {% for r in rows|reverse %}<tr><td>{{ r.date }}</td><td class="text-right">{{ "{:,}".format(r.editors) }}</td><td class="text-right">{{ "{:,}".format(r.articles) }}</td></tr>
+    {% else %}<tr><td colspan="3" class="text-muted">Nothing saved for this drive.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+<div class="panel panel-default">
+  <div class="panel-heading"><strong>Rejected edits</strong></div>
+  <table class="table table-hover">
+    <thead><tr><th scope="col">User</th><th scope="col" class="text-right">Edits</th></tr></thead>
+    <tbody>
+    {% for a in data.adjustments %}<tr><td class="break">{{ a.user }}</td><td class="text-right">{{ a.rejected }}</td></tr>
+    {% else %}<tr><td colspan="2" class="text-muted">None.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

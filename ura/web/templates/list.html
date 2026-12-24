@@ -1,0 +1,17 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% extends "base.html" %}
+{% block heading %}List {{ number }}{% endblock %}
+{% block main %}
+<p>The same list is on <a href="https://en.wikipedia.org/wiki/User:{{ owner }}/unref{{ number }}">Wikipedia</a>.</p>
+<div class="panel panel-default">
+  <div class="panel-heading"><strong>{{ "{:,}".format(pages|length) }} articles</strong></div>
+  <ul class="list-group">
+    {% for p in pages %}<li class="list-group-item break"><a href="https://en.wikipedia.org/wiki/{{ p|replace(' ', '_')|urlencode }}">{{ p }}</a></li>
+    {% else %}<li class="list-group-item text-muted">This list is empty.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

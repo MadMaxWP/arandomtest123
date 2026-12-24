@@ -1,0 +1,19 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% extends "base.html" %}
+{% block heading %}Lists{% endblock %}
+{% block main %}
+<p>Articles without references that the bot found. It updates these lists every day, here and on Wikipedia.</p>
+<div class="panel panel-default">
+  <table class="table table-hover">
+    <thead><tr><th scope="col">List</th><th scope="col" class="text-right">Articles</th><th scope="col" class="text-right">On Wikipedia</th></tr></thead>
+    <tbody>
+    {% for s in sizes %}
+    <tr><td><a href="{{ url_for('one_list', number=s.list) }}">List {{ s.list }}</a></td><td class="text-right">{{ "{:,}".format(s.pages) }}</td><td class="text-right"><a href="https://en.wikipedia.org/wiki/User:{{ owner }}/unref{{ s.list }}">unref{{ s.list }}</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
