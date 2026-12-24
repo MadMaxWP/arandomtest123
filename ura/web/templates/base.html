@@ -11,13 +11,26 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <title>{% if self.heading() != "URA tools" %}{{ self.heading() }} - {% endif %}URA tools</title>
 <link rel="stylesheet" href="{{ cdn }}/3.3.7/css/bootstrap.min.css">
 <link rel="stylesheet" href="{{ cdn }}/3.2.0/css/bootstrap-theme.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='dark.css', v=commit) }}">
 <link rel="icon" href="data:,">
+<script>
+// before anything is drawn, so it doesn't flash. follows the system until somebody picks one
+const system = matchMedia('(prefers-color-scheme: dark)');
+let picked = null;
+try { picked = localStorage.getItem('theme'); } catch (e) {}
+const setTheme = () => { document.documentElement.dataset.theme = picked || (system.matches ? 'dark' : 'light'); };
+setTheme();
+system.addEventListener('change', setTheme);
+</script>
 <style>
 body { display: flex; flex-direction: column; min-height: 100vh; }
 main { flex-grow: 1; padding-bottom: 20px; }
 h1 { margin: 0 0 10px; font-size: 28px; }
 h1 + p { margin-bottom: 15px; }
 .navbar { margin-bottom: 20px; }
+#theme { float: right; padding: 7px; }
+#theme svg { display: block; }
+[data-theme=dark] .moon, [data-theme=light] .sun { display: none; }
 .panel-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px 15px; min-height: 45px; }
 .list-group-item > div + div { margin-top: 4px; }
 /* bootstrap puts these a bit too low next to normal text */
@@ -38,6 +51,12 @@ footer { padding: 15px 0; border-top: 1px solid #ddd; }
 <body>
 <nav class="navbar navbar-default navbar-static-top">
   <div class="container">
+    <button class="btn btn-link navbar-btn" id="theme" type="button" title="Light or dark" aria-label="Light or dark">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="moon" d="M13.5 9.5A6 6 0 0 1 6.5 2.5a6 6 0 1 0 7 7z"/>
+        <path class="sun" d="M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8 1v1M8 14v1M1 8h1M14 8h1M3 3l.7.7M12.3 12.3l.7.7M3 13l.7-.7M12.3 3.7L13 3"/>
+      </svg>
+    </button>
     <div class="navbar-header">
       <button class="navbar-toggle collapsed" id="toggle" type="button" aria-controls="menu" aria-expanded="false"><span class="sr-only">Menu</span><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span></button>
       <a class="navbar-brand" href="{{ url_for('home') }}">URA tools</a>
@@ -77,6 +96,12 @@ function showTimes() {
 }
 showTimes();
 setInterval(showTimes, 15000);
+
+document.getElementById('theme').addEventListener('click', () => {
+  picked = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('theme', picked); } catch (e) {}
+  setTheme();
+});
 
 // the menu on phones, without loading jquery for it
 document.getElementById('toggle').addEventListener('click', e => {
