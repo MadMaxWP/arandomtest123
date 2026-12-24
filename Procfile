@@ -5,3 +5,4 @@ statupdate: python -m ura.jobs statupdate
 wpnstatupdate: python -m ura.jobs wpnstatupdate
 unrefupdate: python -m ura.jobs unrefupdate
 drive: python -m ura.jobs drive
+driveleaderboard: python -m ura.jobs driveleaderboard

@@ -4,49 +4,36 @@
 import json
 import re
 import time
-from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 import requests
 from bs4 import BeautifulSoup
 
-from ura import bot, months, settings
+from ura import bot, drives, settings, wiki
 
 headers = {"User-Agent": settings.user_agent}
-now = months.drive(settings.drive["tag"])
-base = "Wikipedia:" + now["page"]
-tag = now["tag"]
 row = re.compile(r"\{\{GAN changes\|\d+\|(\d+)\|(\d+)\|\d+\|(\d+)\|")
 
 
-def rejected(text):
-    # a rejected article counts, unless somebody accepted it in the comments below
-    users, current, comments = defaultdict(list), None, []
-
-    def close():
-        if current and "{{n}}" in current and not any("{{y}}" in c for c in comments):
-            user = re.search(r"\[\[User:([^\]|]+)", current, re.IGNORECASE)
-            diff = re.search(r"\[\[Special:Diff/(\d+)\]\]", current, re.IGNORECASE)
-            if user and diff:
-                users[user[1]].append(diff[1])
-
-    for line in text.splitlines():
-        if line.startswith("# [["):
-            close()
-            current, comments = line, []
-        else:
-            comments.append(line)
-    close()
-    return users
+def now():
+    # the drive to work on. reviews go on for a while after the last day
+    drive = drives.current()
+    if not drive:
+        return None, "no drive right now"
+    if not settings.drive["bot"]:
+        return None, "the bot is turned off for this drive"
+    today = datetime.now(timezone.utc).date()
+    if not drive["start"] <= today <= drive["end"] + timedelta(days=14):
+        return None, "no drive right now"
+    return drive, ""
 
 
-def adjustments(site):
-    users = rejected(bot.pywikibot.Page(site, f"{base}/Reviews").text)
+def adjustments(site, drive):
+    users = drives.rejected(wiki.enwiki(drive["reviews"]))
     text = "== Adjustments ==\n"
     for user, diffs in users.items():
         text += f"\n* {user}: -{len(diffs)} " + ", ".join(f"[[Special:Diff/{d}]]" for d in diffs)
-    page = bot.pywikibot.Page(site, f"User:{settings.bot}/{now['name'][:3]}{tag[3:]}DriveAdjustments")
-    bot.save(page, text, f"Update adjustments from [[WP:{tag}/R]]")
+    bot.save(bot.pywikibot.Page(site, drive["adjustments"]), text, f"Update adjustments from [[WP:{drive['tag']}/R]]")
     return sum(len(d) for d in users.values())
 
 
@@ -63,8 +50,8 @@ def in_total():
     return sum(x or 0 for x in data["data"][-1][1:])
 
 
-def progress(site, name, number, initial, editors):
-    page = bot.pywikibot.Page(site, f"User:{settings.bot}/{tag}/{name}")
+def progress(site, title, number, initial, editors):
+    page = bot.pywikibot.Page(site, title)
     today = datetime.now(timezone.utc)
     rows = row.findall(page.text)
     if rows and (int(rows[-1][0]), int(rows[-1][1])) == (today.month, today.day):
@@ -78,15 +65,25 @@ def progress(site, name, number, initial, editors):
 
 
 def run():
-    today, first, last = datetime.now(timezone.utc).date(), now["start"], now["end"]
-    # reviews go on for a while after the drive
-    if not first <= today <= last + timedelta(days=14):
-        return "no drive right now"
+    drive, why = now()
+    if not drive:
+        return why
     site = bot.enwiki()
-    note = f"{adjustments(site)} rejected"
-    if first < today <= last:
-        editors = bot.pywikibot.Page(site, f"{base}/Participants").text.count("UTC")
-        progress(site, "progress", in_category(site), settings.drive["category_count"], editors)
-        progress(site, "totalprogress", in_total(), settings.drive["total_count"], editors)
+    note = f"{adjustments(site, drive)} rejected"
+    if drive["start"] < datetime.now(timezone.utc).date() <= drive["end"]:
+        editors = bot.pywikibot.Page(site, drive["participants"]).text.count("UTC")
+        progress(site, drive["progress"], in_category(site), settings.drive["category_count"], editors)
+        progress(site, drive["total_progress"], in_total(), settings.drive["total_count"], editors)
         note += ", progress updated"
     return note
+
+
+def run_leaderboard():
+    drive, why = now()
+    if not drive:
+        return why
+    found = drives.board(drive, jobs=True)
+    if not found["users"]:
+        raise RuntimeError(f"no participants on {drive['participants']}")
+    bot.save(bot.pywikibot.Page(bot.enwiki(), drive["leaderboard"]), drives.wikitext(found), "Update drive leaderboard")
+    return f"{len(found['users'])} users, {drives.sums(found['users'])['total']:g} points"

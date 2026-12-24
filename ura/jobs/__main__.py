@@ -21,9 +21,9 @@ def load(name):
     if name == "unrefupdate":
         from ura.jobs import unref
         return unref.run
-    if name == "drive":
+    if name in ("drive", "driveleaderboard"):
         from ura.jobs import drive
-        return drive.run
+        return drive.run if name == "drive" else drive.run_leaderboard
     sys.exit(f"no job called {name}")
 
 
@@ -47,5 +47,5 @@ def main(name):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("usage: python -m ura.jobs leaderboard|statupdate|wpnstatupdate|unrefupdate|drive")
+        sys.exit("usage: python -m ura.jobs leaderboard|statupdate|wpnstatupdate|unrefupdate|drive|driveleaderboard")
     main(sys.argv[1])
