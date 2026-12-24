@@ -12,7 +12,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <link rel="stylesheet" href="{{ cdn }}/3.3.7/css/bootstrap.min.css">
 <link rel="stylesheet" href="{{ cdn }}/3.2.0/css/bootstrap-theme.min.css">
 <link rel="stylesheet" href="{{ url_for('static', filename='dark.css', v=commit) }}">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo.svg') }}">
 <script>
 // before anything is drawn, so it doesn't flash. follows the system until somebody picks one
 const system = matchMedia('(prefers-color-scheme: dark)');
@@ -28,6 +28,8 @@ main { flex-grow: 1; padding-bottom: 20px; }
 h1 { margin: 0 0 10px; font-size: 28px; }
 h1 + p { margin-bottom: 15px; }
 .navbar { margin-bottom: 20px; }
+.navbar-brand { display: flex; align-items: center; gap: 8px; }
+.navbar-brand img { width: auto; height: 26px; }
 #theme { float: right; padding: 7px; }
 #theme svg { display: block; }
 [data-theme=dark] .moon, [data-theme=light] .sun { display: none; }
@@ -59,7 +61,7 @@ footer { padding: 15px 0; border-top: 1px solid #ddd; }
     </button>
     <div class="navbar-header">
       <button class="navbar-toggle collapsed" id="toggle" type="button" aria-controls="menu" aria-expanded="false"><span class="sr-only">Menu</span><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span></button>
-      <a class="navbar-brand" href="{{ url_for('home') }}">URA tools</a>
+      <a class="navbar-brand" href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='logo.svg') }}" alt="">URA tools</a>
     </div>
     <div class="collapse navbar-collapse" id="menu">
       <ul class="nav navbar-nav">
@@ -78,7 +80,7 @@ footer { padding: 15px 0; border-top: 1px solid #ddd; }
 </main>
 <footer class="text-center text-muted small">
   <div class="container">
-    <div>Brought to you by <a href="https://en.wikipedia.org/wiki/User:{{ owner }}">{{ owner }}</a> and <a href="https://meta.wikimedia.org/wiki/User:Max">Max</a></div>
+    <div>Brought to you by <a href="https://en.wikipedia.org/wiki/User:{{ owner }}">{{ owner }}</a> and <a href="https://meta.wikimedia.org/wiki/User:Max">Max</a> &middot; <a href="https://commons.wikimedia.org/wiki/File:Question_book_magnify2.svg">Logo</a> by <a href="https://en.wikipedia.org/wiki/User:Equazcion">Equazcion</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></div>
     <div><a href="{{ repo }}">Source</a>{% if commit %} (<a href="{{ repo }}/commit/{{ commit }}">{{ commit[:7] }}</a>){% endif %} &middot; <a href="{{ repo }}/issues">Report an issue</a></div>
   </div>
 </footer>
