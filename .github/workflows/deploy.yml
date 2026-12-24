@@ -25,7 +25,9 @@ jobs:
       - name: python
         run: |
           python -m compileall -q .
-          python -c "import ura.web.app"
+          python -c "import ura.tracker, ura.web.app"
+          python -c "from ura.jobs import drive, leaderboard, stats, unref"
+          python -c "from ura import months, settings; print(months.drive(settings.drive['tag']))"
 
   deploy:
     needs: check
